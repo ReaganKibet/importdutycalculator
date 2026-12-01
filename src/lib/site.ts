@@ -14,9 +14,9 @@ export interface Plan { id: string; name: string; price: number; period: string;
 
 /** Paid plans shown when the free calculations run out. Prices in KES. */
 export const PLANS: Plan[] = [
-  { id: "DAY", name: "Day Pass", price: 200, period: "24 hours", days: 1, bestFor: "Checking a few cars today" },
-  { id: "MONTH", name: "Monthly", price: 500, period: "30 days", days: 30, bestFor: "Importing one car", popular: true },
-  { id: "YEAR", name: "Yearly", price: 950, period: "365 days", days: 365, bestFor: "Dealers and agents" },
+  { id: "DAY", name: "Day Pass", price: 250, period: "24 hours", days: 1, bestFor: "Checking a few cars today" },
+  { id: "YEAR", name: "Yearly", price: 1000, period: "a year", days: 365, bestFor: "Regular importers and consultants", popular: true },
+  { id: "LIFETIME", name: "Lifetime", price: 4990, period: "life", days: null, bestFor: "Dealers and agents" },
 ];
 
 export const whatsappLink = (text?: string) =>

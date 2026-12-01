@@ -25,7 +25,7 @@ Built with React 18, TypeScript and Vite, with Supabase for accounts and a Netli
 Optional: to skip email confirmation, turn off Supabase > Authentication > Providers > Email > Confirm email. For Google sign-in, turn on the Google provider in Supabase and set `VITE_GOOGLE_SIGN_IN=1`.
 
 ## Giving someone a pass (until M-Pesa is connected)
-Supabase > Table Editor > `subscriptions` > Insert row: `user_id` (from Authentication > Users), `plan` (`DAY`, `MONTH` or `YEAR`), `expires_at` (for example now + 30 days), `amount_kes`, `mpesa_receipt`.
+Supabase > Table Editor > `subscriptions` > Insert row: `user_id` (from Authentication > Users), `plan` (`DAY`, `YEAR` or `LIFETIME`), `expires_at` (now + 1 day, now + 365 days, or empty for Lifetime), `amount_kes`, `mpesa_receipt`.
 
 ## Run it
 ```
