@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { calculate, isError, type ImportType, type VehicleType } from "../lib/engine";
+import { useData, uniq, type Row } from "../lib/data";
+import { MONTHS } from "../lib/format";
+import { AssessmentSlip } from "../components/AssessmentSlip";
+import { RatesTable } from "../components/RatesTable";
+import { MobileTotalBar } from "../components/MobileTotalBar";
+import "../styles/calculator.css";
+
+const THIS_YEAR = new Date().getFullYear();
+const TABS: [VehicleType, string][] = [["car", "Cars, vans & trucks"], ["moto", "Motorcycles"], ["tractor", "Tractors & machinery"]];
+const EXAMPLE = { make: "TOYOTA", model: "HARRIER PROGRESS", engine: "1996cc", fuel: "Petrol", yom: String(THIS_YEAR - 7) };
+
+/** Keep a choice only while it is still on offer; a single option is chosen for the user. */
+const settle = (value: string, options: string[]) => (options.includes(value) ? value : options.length === 1 ? options[0] : "");
+
+export function CalculatorPage() {
+  const data = useData();
+  const [params, setParams] = useSearchParams();
+  const init = params.get("make") ? Object.fromEntries(params) : EXAMPLE as Record<string, string>;
+
+  const [type, setType] = useState<VehicleType>((["moto", "tractor"].includes(init.type) ? init.type : "car") as VehicleType);
+  const [make, setMake] = useState(init.make ?? "");
+  const [filter, setFilter] = useState("");
+  const [model, setModel] = useState(init.model ?? "");
+  const [engine, setEngine] = useState(init.engine ?? "");
+  const [fuel, setFuel] = useState(init.fuel ?? "");
+  const [variantId, setVariantId] = useState<number | null>(null);
+  const [codeHint, setCodeHint] = useState(init.code ?? "");
+  const [yom, setYom] = useState(init.yom ?? "");
+  const [mom, setMom] = useState(init.mom ?? "");
+  const [impYear, setImpYear] = useState(init.imp && +init.imp >= THIS_YEAR ? init.imp : String(THIS_YEAR));
+  const [impMonth, setImpMonth] = useState(init.impm ?? "");
+  const [importType, setImportType] = useState<ImportType>(init.reg === "ke" ? "local" : "direct");
+
+  // The cascade: each list depends on the choices above it.
+  const rows = data?.rows ?? [];
+  const byType = useMemo(() => rows.filter((r) => r.type === type), [rows, type]);
+  const makes = useMemo(() => uniq(byType.map((r) => r.make)).sort(), [byType]);
+  const effMake = makes.includes(make) ? make : "";
+  const allModels = useMemo(() => uniq(byType.filter((r) => r.make === effMake).map((r) => r.model)).sort(), [byType, effMake]);
+  const q = filter.trim().toUpperCase();
+  const models = useMemo(() => allModels.filter((m) => !q || m.includes(q)), [allModels, q]);
+  const effModel = settle(model, models);
+  const base = useMemo(() => byType.filter((r) => r.make === effMake && r.model === effModel), [byType, effMake, effModel]);
+  const engines = useMemo(() => uniq(base.map((r) => r.engine)).sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0)), [base]);
+  const effEngine = settle(engine, engines);
+  const byEngine = useMemo(() => base.filter((r) => r.engine === effEngine), [base, effEngine]);
+  const fuels = useMemo(() => uniq(byEngine.map((r) => r.fuel)).sort(), [byEngine]);
+  const effFuel = settle(fuel, fuels);
+  const cands = useMemo(() => byEngine.filter((r) => r.fuel === effFuel), [byEngine, effFuel]);
+  const variant: Row | null =
+    cands.find((r) => r.id === variantId) ?? (codeHint ? cands.find((r) => r.code === codeHint) : undefined) ?? (cands.length === 1 ? cands[0] : null);
+
+  const years = useMemo(() => {
+    if (variant && variant.crsp == null && variant.review) return Object.keys(variant.review).sort().reverse();
+    const span = type === "car" && importType === "direct" ? 9 : 40, out: string[] = [];
+    for (let y = +impYear; y >= +impYear - span; y--) out.push(String(y));
+    return out;
+  }, [variant, type, importType, impYear]);
+  const latestReview = variant?.review ? Object.keys(variant.review).sort().reverse().find((y) => years.includes(y)) : undefined;
+  const effYom = years.includes(yom) ? yom : latestReview ?? years[Math.min(5, years.length - 1)];
+
+  const result = useMemo(() => variant ? calculate(
+    { crsp: variant.crsp, cat: variant.cat, type: variant.type, review: variant.review },
+    { yom: +effYom, mom: +mom || null, importYear: +impYear, importMonth: +impMonth || null, importType },
+  ) : null, [variant, effYom, mom, impYear, impMonth, importType]);
+
+  // Mirror the selection into the address so every estimate has its own link.
+  const shareUrl = useMemo(() => {
+    if (!variant) return "";
+    const p = new URLSearchParams({ type, make: variant.make, model: variant.model, engine: variant.engine, fuel: variant.fuel, yom: effYom, imp: impYear });
+    if (variant.code) p.set("code", variant.code);
+    if (mom) p.set("mom", mom);
+    if (impMonth) p.set("impm", impMonth);
+    if (importType === "local") p.set("reg", "ke");
+    return p;
+  }, [variant, type, effYom, impYear, mom, impMonth, importType]);
+  useEffect(() => { if (shareUrl) setParams(shareUrl, { replace: true }); }, [shareUrl, setParams]);
+
+  const slipRef = useRef<HTMLElement>(null);
+  const done = { make: !!effMake, model: !!effModel, engine: !!effEngine, fuel: !!effFuel, variant: !!variant };
+  const pick = (setter: (v: string) => void, ...resets: (() => void)[]) => (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setter(e.target.value); resets.forEach((r) => r()); setCodeHint("");
+  };
+  const clearVariant = () => setVariantId(null);
+  const placeholder = (ready: boolean, n: number, what: string, before: string) =>
+    !ready ? `Choose ${before} first` : n === 0 ? `No ${what} listed` : `Choose ${what}${n > 1 ? ` (${n})` : ""}`;
+
+  return (
+    <main className="page-calc">
+      <div className="inner page-head">
+        <span className="eyebrow">KRA CRSP · July 2025 list · 2026 review</span>
+        <h1>Kenya import duty calculator</h1>
+        <p className="lede">Pick a vehicle from KRA's official price list, add its year of manufacture and when you plan to import it, and see every tax KRA will charge, line by line.</p>
+      </div>
+
+      <div className="inner">
+        <div className="tabs" role="tablist" aria-label="Vehicle type">
+          {TABS.map(([t, label]) => (
+            <button key={t} className="tab" role="tab" aria-selected={type === t}
+              onClick={() => { setType(t); setMake(""); setFilter(""); clearVariant(); setCodeHint(""); }}>{label}</button>
+          ))}
+        </div>
+
+        <div className="desk">
+          <form autoComplete="off" onSubmit={(e) => e.preventDefault()}>
+            <Step n={1} done={done.make}><label htmlFor="make">Make</label>
+              <select id="make" value={effMake} disabled={!data} onChange={pick(setMake, () => setFilter(""), clearVariant)}>
+                <option value="">{data ? "Choose make" : "Loading KRA's list…"}</option>
+                {makes.map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </Step>
+
+            <Step n={2} done={done.model}><label htmlFor="model">Model and trim</label>
+              <input type="search" id="modelFilter" placeholder="Type to filter models, e.g. Fielder" aria-label="Filter models"
+                value={filter} disabled={!effMake} onChange={(e) => setFilter(e.target.value)} />
+              <select id="model" value={effModel} disabled={!models.length} onChange={pick(setModel, clearVariant)}>
+                <option value="">{placeholder(!!effMake, models.length, "model", "make")}</option>
+                {models.map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </Step>
+
+            <Step n={3} done={done.engine}><label htmlFor="engine">Engine capacity</label>
+              <select id="engine" value={effEngine} disabled={!engines.length} onChange={pick(setEngine, clearVariant)}>
+                {engines.length !== 1 && <option value="">{placeholder(!!effModel, engines.length, "engine", "model")}</option>}
+                {engines.map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </Step>
+
+            <Step n={4} done={done.fuel}><label htmlFor="fuel">Fuel</label>
+              <select id="fuel" value={effFuel} disabled={!fuels.length} onChange={pick(setFuel, clearVariant)}>
+                {fuels.length !== 1 && <option value="">{placeholder(!!effEngine, fuels.length, "fuel", "engine")}</option>}
+                {fuels.map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </Step>
+
+            <Step n={5} done={done.variant}><label htmlFor="variant">Exact variant</label>
+              <select id="variant" value={variant ? String(variant.id) : ""} disabled={!cands.length}
+                onChange={(e) => { setVariantId(e.target.value ? +e.target.value : null); setCodeHint(""); }}>
+                {cands.length !== 1 && <option value="">{cands.length ? `Choose one of ${cands.length} variants` : "Choose fuel first"}</option>}
+                {cands.map((r) => <option key={r.id} value={r.id}>{variantLabel(r)}</option>)}
+              </select>
+              {cands.length > 1 && <span className="hint">KRA lists several versions of this model. Pick the one matching the model code on your car's papers.</span>}
+            </Step>
+
+            <Step n={6} done={!!variant}><span className="label">Year of manufacture</span>
+              <div className="pair">
+                <select id="yom" aria-label="Year of manufacture" value={effYom} onChange={(e) => setYom(e.target.value)}>
+                  {years.map((y) => <option key={y}>{y}</option>)}
+                </select>
+                <select id="mom" aria-label="Month of manufacture" value={mom} onChange={(e) => setMom(e.target.value)}>
+                  <option value="">Month (optional)</option>
+                  {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                </select>
+              </div>
+              <span className="hint">Month is optional. Adding it gives the exact depreciation band.</span>
+            </Step>
+
+            <Step n={7} done={!!variant}><span className="label">Expected import date</span>
+              <div className="pair">
+                <select id="impYear" aria-label="Expected import year" value={impYear} onChange={(e) => setImpYear(e.target.value)}>
+                  {[THIS_YEAR, THIS_YEAR + 1, THIS_YEAR + 2].map((y) => <option key={y}>{y}</option>)}
+                </select>
+                <select id="impMonth" aria-label="Expected import month" value={impMonth} onChange={(e) => setImpMonth(e.target.value)}>
+                  <option value="">Month (optional)</option>
+                  {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                </select>
+              </div>
+            </Step>
+
+            <Step n={8} done={!!variant}><span className="label">Import type</span>
+              <div className="seg" role="group" aria-label="Import type">
+                <button type="button" aria-pressed={importType === "direct"} onClick={() => setImportType("direct")}>Direct import</button>
+                <button type="button" aria-pressed={importType === "local"} onClick={() => setImportType("local")}>Registered in Kenya</button>
+              </div>
+            </Step>
+          </form>
+
+          <section className="slip" aria-live="polite" ref={slipRef} id="estimate">
+            {!data ? <div className="empty"><span className="spinner" aria-hidden="true" />Loading KRA's price list…</div>
+              : !variant ? <div className="empty">Choose a {type === "moto" ? "motorcycle" : type === "tractor" ? "tractor or machine" : "vehicle"} on the left to see the duty.</div>
+              : result && isError(result) ? <div className="empty">{result.error}</div>
+              : result && <AssessmentSlip row={variant} result={result} yom={+effYom} mom={+mom || null} importType={importType}
+                  shareUrl={`${location.origin}${location.pathname}?${shareUrl.toString()}`} />}
+          </section>
+        </div>
+      </div>
+
+      <RatesTable />
+      {result && !isError(result) && <MobileTotalBar total={result.total} target={slipRef} />}
+    </main>
+  );
+}
+
+function Step({ n, done, children }: { n: number; done: boolean; children: React.ReactNode }) {
+  return <div className={`step${done ? " done" : ""}`}><span className="n">{n}</span><div className="field">{children}</div></div>;
+}
+
+function variantLabel(r: Row) {
+  const yrs = r.review ? Object.keys(r.review).join(", ") : "";
+  const price = r.crsp == null ? `KRA 2026 review (${yrs})` : "KES " + r.crsp.toLocaleString("en-KE") + (yrs ? ` · reviewed for ${yrs}` : "");
+  return [r.code, r.trans, r.drive, r.body].filter(Boolean).join(" · ") + " — " + price;
+}

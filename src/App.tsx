@@ -1,0 +1,51 @@
+import { useEffect } from "react";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { SiteHeader } from "./components/SiteHeader";
+import { SiteFooter } from "./components/SiteFooter";
+import { HomePage } from "./pages/HomePage";
+import { CalculatorPage } from "./pages/CalculatorPage";
+
+/** Scroll to the top on a new page, or to the section named in the hash. */
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const id = hash.slice(1);
+      const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+      return () => clearTimeout(t);
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
+}
+
+function NotFound() {
+  return (
+    <main className="inner not-found">
+      <span className="eyebrow">404</span>
+      <h1>This page isn't on our list.</h1>
+      <p className="lede">The link may be old. The calculator and the guide to KRA's taxes are a click away.</p>
+      <div className="cta-row"><Link className="btn" to="/calculator">Open calculator</Link><Link className="btn ghost" to="/">Home</Link></div>
+    </main>
+  );
+}
+
+export default function App() {
+  const { pathname } = useLocation();
+  const page = pathname === "/" ? "home" : pathname.startsWith("/calculator") ? "calc" : "other";
+  useEffect(() => {
+    document.title = page === "calc" ? "Duty calculator · Imports by Wilphil" : "Wilphil Duty Calculator · Kenya import duty from KRA's CRSP";
+  }, [page]);
+  return (
+    <>
+      <ScrollManager />
+      <SiteHeader page={page} />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/calculator" element={<CalculatorPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <SiteFooter />
+    </>
+  );
+}
