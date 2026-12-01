@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { ImportType, Result } from "../lib/engine";
-import type { Row } from "../lib/data";
+import type { PricedVehicle } from "../lib/api";
 import { MONTHS, kes, num, pct, titleCase } from "../lib/format";
 import { SITE, whatsappLink } from "../lib/site";
 import { useTween } from "../lib/useTween";
 import { ShieldMark } from "./ShieldMark";
 
-interface Props { row: Row; result: Result; yom: number; mom: number | null; importType: ImportType; shareUrl: string }
+interface Props { row: PricedVehicle; result: Result; yom: number; mom: number | null; importType: ImportType; shareUrl: string }
 
 export function AssessmentSlip({ row, result: x, yom, mom, importType, shareUrl }: Props) {
   const [copied, setCopied] = useState(false);

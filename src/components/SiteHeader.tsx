@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
-import { SITE, whatsappLink } from "../lib/site";
+import { SITE } from "../lib/site";
+import { firstName, useAuth } from "../lib/auth";
 import { ShieldMark } from "./ShieldMark";
 
 export function SiteHeader({ page }: { page: "home" | "calc" | "other" }) {
+  const { enabled, session, profile } = useAuth();
   return (
     <header className="site-head">
       <div className="inner">
@@ -13,11 +15,14 @@ export function SiteHeader({ page }: { page: "home" | "calc" | "other" }) {
         <nav className="nav" aria-label="Main">
           <Link to="/#how">How it works</Link>
           <Link to="/#taxes">KRA taxes</Link>
-          <Link to="/#report">Landed-cost report</Link>
-          <Link to="/#faq">FAQ</Link>
-          {page === "calc"
-            ? <a className="btn" href={whatsappLink()} target="_blank" rel="noopener">Talk to us</a>
-            : <Link className="btn" to="/calculator">Open calculator</Link>}
+          <Link to="/#report">Plans</Link>
+          {page !== "calc" && <Link to="/calculator">Calculator</Link>}
+          {enabled && (session
+            ? <Link className="acct" to="/account" aria-label="Your account"><span className="avatar" aria-hidden="true">{firstName(profile, session.user.email).slice(0, 1).toUpperCase()}</span><span className="acct-name">Account</span></Link>
+            : <Link className="signin" to="/login">Sign in</Link>)}
+          {enabled && !session
+            ? <Link className="btn" to="/signup">Start free</Link>
+            : page !== "calc" && <Link className="btn" to="/calculator">Open calculator</Link>}
         </nav>
       </div>
     </header>

@@ -139,3 +139,49 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .desk { display: block !important; padding: 0 !important; }
   .slip { position: static !important; border: 1px solid var(--line) !important; }
 }
+
+/* Header account controls (stay visible on phones) */
+.nav a.signin { color: var(--fg); }
+@media (max-width: 860px) { .nav a.signin, .nav a.acct { display: inline-flex !important; } }
+.nav a.acct { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-wash);
+  border: 1px solid var(--gold-deep); color: var(--gold); font: 600 13px var(--sans); }
+@media (max-width: 520px) { .acct-name { display: none; } }
+
+/* Shared form bits */
+.form-error { margin: 0; padding: 10px 12px; border-left: 2px solid var(--alert); background: var(--alert-wash); color: var(--alert); font-size: 14px; }
+.linklike { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.btn.wide { width: 100%; }
+
+/* Usage: dots for free calculations used today */
+.usage { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 12.5px/1.4 var(--mono); color: var(--soft); }
+.usage .dots { display: inline-flex; gap: 4px; }
+.usage .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+.usage .dots i.used { background: transparent; border: 1px solid var(--line-strong); }
+.usage.out { color: var(--alert); }
+.usage.paid { color: var(--gold); }
+
+/* Plan cards (account page and limit pop-up) */
+.plan-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .plan-cards { grid-template-columns: 1fr; } }
+.plan-card { position: relative; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 22px 20px; display: grid; gap: 8px; align-content: start; }
+.plan-card.popular { border-color: var(--gold-deep); box-shadow: inset 0 2px 0 var(--gold); }
+.plan-card .flag { position: absolute; top: -10px; left: 18px; font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  background: var(--gold); color: var(--gold-ink); padding: 4px 7px; border-radius: 3px; }
+.plan-card h3 { font-size: 22px; }
+.plan-card .price { font: 500 34px/1 var(--serif); }
+.plan-card .price small { font: 500 12px var(--mono); color: var(--muted); margin-right: 6px; }
+.plan-card .period { margin: 0; color: var(--soft); font-size: 14px; }
+.plan-card .best { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+.plan-cards.compact .plan-card { padding: 18px 16px; }
+.plan-cards.compact .price { font-size: 28px; }
+
+/* Limit pop-up */
+.limit-modal { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 0;
+  width: min(820px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.limit-modal::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(2px); }
+.limit-body { padding: 28px; display: grid; gap: 14px; position: relative; }
+.limit-body h2 { font-size: clamp(28px, 4vw, 38px); }
+.limit-body .close { position: absolute; right: 14px; top: 10px; background: none; border: 0; color: var(--muted); font-size: 28px; cursor: pointer; }
+.limit-body .hint { color: var(--muted); font-size: 13px; margin: 0; }

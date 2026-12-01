@@ -3,3 +3,6 @@ dist
 *.local
 .DS_Store
 tools/__pycache__
+.env
+.env.local
+*.tsbuildinfo

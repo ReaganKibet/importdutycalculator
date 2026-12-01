@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { calculate, isError, type ImportType, type VehicleType } from "../lib/engine";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type { ImportType, Result, VehicleType } from "../lib/engine";
+import { calculateOnServer, type CalcInput, type PricedVehicle } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { LimitModal } from "../components/LimitModal";
+import { UsageBadge } from "../components/UsageBadge";
 import { useData, uniq, type Row } from "../lib/data";
-import { MONTHS } from "../lib/format";
+import { MONTHS, titleCase } from "../lib/format";
 import { AssessmentSlip } from "../components/AssessmentSlip";
 import { RatesTable } from "../components/RatesTable";
 import { MobileTotalBar } from "../components/MobileTotalBar";
@@ -54,18 +58,57 @@ export function CalculatorPage() {
     cands.find((r) => r.id === variantId) ?? (codeHint ? cands.find((r) => r.code === codeHint) : undefined) ?? (cands.length === 1 ? cands[0] : null);
 
   const years = useMemo(() => {
-    if (variant && variant.crsp == null && variant.review) return Object.keys(variant.review).sort().reverse();
+    if (variant?.reviewOnly) return [...variant.reviewYears].reverse();
     const span = type === "car" && importType === "direct" ? 9 : 40, out: string[] = [];
     for (let y = +impYear; y >= +impYear - span; y--) out.push(String(y));
     return out;
   }, [variant, type, importType, impYear]);
-  const latestReview = variant?.review ? Object.keys(variant.review).sort().reverse().find((y) => years.includes(y)) : undefined;
+  const latestReview = [...(variant?.reviewYears ?? [])].reverse().find((y) => years.includes(y));
   const effYom = years.includes(yom) ? yom : latestReview ?? years[Math.min(5, years.length - 1)];
 
-  const result = useMemo(() => variant ? calculate(
-    { crsp: variant.crsp, cat: variant.cat, type: variant.type, review: variant.review },
-    { yom: +effYom, mom: +mom || null, importYear: +impYear, importMonth: +impMonth || null, importType },
-  ) : null, [variant, effYom, mom, impYear, impMonth, importType]);
+  const input: CalcInput | null = useMemo(() => variant ? {
+    vehicleId: variant.id, yom: +effYom, mom: +mom || null, importYear: +impYear, importMonth: +impMonth || null, importType,
+  } : null, [variant, effYom, mom, impYear, impMonth, importType]);
+  const inputKey = input ? JSON.stringify(input) : "";
+
+  // Figures come from the server, which applies the free daily limit.
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const [calc, setCalc] = useState<{ key: string; vehicle: PricedVehicle; result: Result } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [limitOpen, setLimitOpen] = useState(false);
+  const fresh = !!calc && calc.key === inputKey;
+  const needsAccount = auth.enabled && !auth.session;
+  const autoRun = useRef(params.get("run") === "1");
+
+  const run = async () => {
+    if (!input || busy) return;
+    if (needsAccount) { navigate(`/signup?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`); return; }
+    setBusy(true); setError("");
+    const res = await calculateOnServer(input, auth.session?.access_token ?? null);
+    setBusy(false);
+    if (res.ok) {
+      setCalc({ key: JSON.stringify(input), vehicle: res.vehicle, result: res.result });
+      if (res.usage) auth.setUsage(res.usage);
+      return;
+    }
+    if (res.usage) auth.setUsage(res.usage);
+    if (res.error === "LIMIT_REACHED") setLimitOpen(true);
+    else if (res.error === "SIGN_IN") { await auth.signOut(); navigate(`/login?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`); }
+    else setError(res.message);
+  };
+
+  // Without accounts there is no limit, so figures follow the form as it changes.
+  useEffect(() => {
+    if (!auth.enabled && input && !fresh) { const t = setTimeout(() => void run(), 150); return () => clearTimeout(t); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.enabled, inputKey]);
+  // Back from sign-up or sign-in with a car already chosen: calculate it once.
+  useEffect(() => {
+    if (autoRun.current && auth.enabled && auth.ready && auth.session && input) { autoRun.current = false; void run(); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.ready, auth.session, inputKey]);
 
   // Mirror the selection into the address so every estimate has its own link.
   const shareUrl = useMemo(() => {
@@ -78,6 +121,7 @@ export function CalculatorPage() {
     return p;
   }, [variant, type, effYom, impYear, mom, impMonth, importType]);
   useEffect(() => { if (shareUrl) setParams(shareUrl, { replace: true }); }, [shareUrl, setParams]);
+  const result = fresh ? calc!.result : null;
 
   const slipRef = useRef<HTMLElement>(null);
   const done = { make: !!effMake, model: !!effModel, engine: !!effEngine, fuel: !!effFuel, variant: !!variant };
@@ -181,15 +225,38 @@ export function CalculatorPage() {
           <section className="slip" aria-live="polite" ref={slipRef} id="estimate">
             {!data ? <div className="empty"><span className="spinner" aria-hidden="true" />Loading KRA's price list…</div>
               : !variant ? <div className="empty">Choose a {type === "moto" ? "motorcycle" : type === "tractor" ? "tractor or machine" : "vehicle"} on the left to see the duty.</div>
-              : result && isError(result) ? <div className="empty">{result.error}</div>
-              : result && <AssessmentSlip row={variant} result={result} yom={+effYom} mom={+mom || null} importType={importType}
-                  shareUrl={`${location.origin}${location.pathname}?${shareUrl.toString()}`} />}
+              : fresh ? <AssessmentSlip row={calc!.vehicle} result={calc!.result} yom={+effYom} mom={+mom || null} importType={importType}
+                  shareUrl={`${location.origin}${location.pathname}?${shareUrl.toString()}`} />
+              : (
+                <div className="ready">
+                  {calc && <p className="stale-note">You changed the details. Calculate again to update the figures.</p>}
+                  <span className="eyebrow">Ready to calculate</span>
+                  <h2 className="veh">{titleCase(`${variant.make} ${variant.model}`)}</h2>
+                  <div className="meta">
+                    {[variant.engine !== "Not listed" && variant.engine, variant.fuel, variant.code, `Made ${mom ? MONTHS[+mom - 1] + " " : ""}${effYom}`, importType === "local" ? "Registered in Kenya" : "Direct import"]
+                      .filter(Boolean).map((t) => <span className="chip" key={String(t)}>{t}</span>)}
+                  </div>
+                  <button className="btn calc-btn" type="button" onClick={() => void run()} disabled={busy || (!auth.enabled && busy)}>
+                    {busy ? <><span className="spinner" aria-hidden="true" />Calculating…</> : needsAccount ? <>Create a free account to calculate <span className="arrow">→</span></> : <>Calculate duty <span className="arrow">→</span></>}
+                  </button>
+                  {error && <p className="form-error" role="alert">{error}</p>}
+                  {needsAccount
+                    ? <p className="hint">2 free calculations every day. Already have an account? <a href={`/login?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`} onClick={(e) => { e.preventDefault(); navigate(`/login?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`); }}>Sign in</a></p>
+                    : <UsageBadge />}
+                  <ul className="ready-list">
+                    <li>Customs value from KRA's CRSP and depreciation</li>
+                    <li>Import duty, excise duty and VAT</li>
+                    <li>Railway Development Levy and Import Declaration Fee</li>
+                  </ul>
+                </div>
+              )}
           </section>
         </div>
       </div>
 
       <RatesTable />
-      {result && !isError(result) && <MobileTotalBar total={result.total} target={slipRef} />}
+      {result && <MobileTotalBar total={result.total} target={slipRef} />}
+      <LimitModal open={limitOpen} onClose={() => setLimitOpen(false)} />
     </main>
   );
 }
@@ -199,7 +266,7 @@ function Step({ n, done, children }: { n: number; done: boolean; children: React
 }
 
 function variantLabel(r: Row) {
-  const yrs = r.review ? Object.keys(r.review).join(", ") : "";
-  const price = r.crsp == null ? `KRA 2026 review (${yrs})` : "KES " + r.crsp.toLocaleString("en-KE") + (yrs ? ` · reviewed for ${yrs}` : "");
-  return [r.code, r.trans, r.drive, r.body].filter(Boolean).join(" · ") + " — " + price;
+  const yrs = r.reviewYears.join(", ");
+  const note = r.reviewOnly ? ` — KRA 2026 review (${yrs})` : yrs ? ` — reviewed for ${yrs}` : "";
+  return ([r.code, r.trans, r.drive, r.body].filter(Boolean).join(" · ") || "Standard") + note;
 }

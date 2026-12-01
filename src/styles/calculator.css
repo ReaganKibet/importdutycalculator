@@ -71,3 +71,13 @@ select:disabled { opacity: .5; }
 .rates tr:last-child td { border-bottom: 0; }
 .rates .hint { max-width: 80ch; }
 }
+
+/* Before the figures: the chosen car and the calculate button */
+.page-calc .ready { padding: 26px 24px; display: grid; gap: 14px; justify-items: start; }
+.page-calc .ready .veh { padding-right: 0; }
+.page-calc .calc-btn { padding: 16px 22px; font-size: 16px; width: 100%; }
+.page-calc .ready .hint { margin: 0; color: var(--muted); font-size: 13.5px; }
+.page-calc .stale-note { margin: 0; font-size: 13px; color: var(--gold); }
+.page-calc .ready-list { margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 6px; width: 100%;
+  font-size: 13.5px; color: var(--soft); }
+.page-calc .ready-list li::before { content: "◆"; color: var(--gold); font-size: 8px; margin-right: 10px; vertical-align: 2px; }

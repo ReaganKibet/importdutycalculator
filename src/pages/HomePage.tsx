@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { DEP_DIRECT, calculate, isError } from "../lib/engine";
+import { DEP_DIRECT } from "../lib/engine";
+import sample from "../data/sample.json";
+import { useAuth } from "../lib/auth";
+import { FREE_DAILY_LIMIT } from "../lib/quota";
 import { useData, uniq } from "../lib/data";
 import { kes, num, titleCase } from "../lib/format";
-import { SITE, whatsappLink } from "../lib/site";
+import { PLANS, SITE, whatsappLink } from "../lib/site";
 import { ShieldMark } from "../components/ShieldMark";
 import "../styles/home.css";
 
@@ -37,7 +40,7 @@ function Hero({ data }: { data: Data }) {
           <QuickEstimate data={data} />
           <div className="trust"><span>KRA's official price list</span><span>All 5 taxes, line by line</span><span>Updated for 2026 rules</span></div>
         </div>
-        <SampleEstimate data={data} />
+        <SampleEstimate />
       </div>
     </section>
   );
@@ -84,46 +87,37 @@ function QuickEstimate({ data }: { data: Data }) {
       </div>
       <div className="go">
         <button className="btn" type="submit">Calculate duty <span className="arrow">→</span></button>
-        <span className="hint">Free. Engine, fuel and variant on the next page.</span>
+        <span className="hint">{FREE_DAILY_LIMIT} free calculations a day. Engine, fuel and variant on the next page.</span>
       </div>
     </form>
   );
 }
 
-function SampleEstimate({ data }: { data: Data }) {
-  const yom = THIS_YEAR - 7;
-  const sample = useMemo(() => {
-    const h = data?.rows.find((r) => r.make === "TOYOTA" && r.model === "HARRIER PROGRESS" && r.engine === "1996cc" && r.crsp);
-    if (!h) return null;
-    const x = calculate({ crsp: h.crsp, cat: h.cat, type: "car", review: h.review }, { yom, importYear: THIS_YEAR, importType: "direct" });
-    return isError(x) ? null : { h, x };
-  }, [data, yom]);
-  const x = sample?.x;
-  const rows: [string, number | undefined, boolean?][] = [
-    ["Customs value" + (x && x.source === "crsp" ? ` · ${Math.round(x.depreciation * 100)}% depreciation` : ""), x?.customsValue, true],
-    [`Import duty · ${x ? Math.round(x.rates.importDuty * 100) : 35}%`, x?.importDuty],
-    [`Excise duty · ${x ? Math.round(x.rates.excise * 100) : 25}%`, x?.excise],
-    ["VAT · 16%", x?.vat],
-    ["RDL 2% + IDF 2.5%", x ? x.rdl + x.idf : undefined],
+function SampleEstimate() {
+  const x = sample;
+  const rows: [string, number, boolean?][] = [
+    [`Customs value · ${Math.round(x.depreciation * 100)}% depreciation`, x.customsValue, true],
+    [`Import duty · ${Math.round(x.importDutyRate * 100)}%`, x.importDuty],
+    [`Excise duty · ${Math.round(x.exciseRate * 100)}%`, x.excise],
+    ["VAT · 16%", x.vat],
+    ["RDL 2% + IDF 2.5%", x.levies],
   ];
-  const link = `/calculator?${new URLSearchParams({ make: "TOYOTA", model: "HARRIER PROGRESS", engine: "1996cc", fuel: "Petrol", yom: String(yom) })}`;
+  const link = `/calculator?${new URLSearchParams({ make: x.make, model: x.model, engine: x.engine, fuel: x.fuel, code: x.code, yom: String(x.yom) })}`;
   return (
     <aside className="sample" aria-label="Sample estimate">
       <div className="top">
         <div>
           <span className="eyebrow">Sample estimate · direct import</span>
-          <h3>{sample ? titleCase(`${sample.h.make} ${sample.h.model}`) : "Toyota Harrier Progress"}</h3>
-          <div className="chips">
-            {(sample ? [sample.h.engine, sample.h.fuel, sample.h.code, `Made ${yom}`] : ["1996cc", "Petrol", `Made ${yom}`]).filter(Boolean).map((t) => <span className="chip" key={t}>{t}</span>)}
-          </div>
+          <h3>{titleCase(`${x.make} ${x.model}`)}</h3>
+          <div className="chips">{[x.engine, x.fuel, x.code, `Made ${x.yom}`].filter(Boolean).map((t) => <span className="chip" key={t}>{t}</span>)}</div>
         </div>
         <ShieldMark />
       </div>
       <table><tbody>
-        {rows.map(([k, v, sub]) => <tr key={k} className={sub ? "sub" : ""}><td>{k}</td><td>{v == null ? "…" : kes(v)}</td></tr>)}
+        {rows.map(([k, v, sub]) => <tr key={k} className={sub ? "sub" : ""}><td>{k}</td><td>{kes(v)}</td></tr>)}
       </tbody></table>
-      <div className="sum"><span className="label">Total payable to KRA</span><span className="amt">{x ? kes(x.total) : "…"}</span></div>
-      <div className="cap">Imported in {THIS_YEAR}. Worked out live from KRA's CRSP list. <Link to={link}>Open this estimate →</Link></div>
+      <div className="sum"><span className="label">Total payable to KRA</span><span className="amt">{kes(x.total)}</span></div>
+      <div className="cap">Imported in {x.importYear}, from KRA's CRSP list. <Link to={link}>Try your own car →</Link></div>
     </aside>
   );
 }
@@ -132,7 +126,7 @@ function Stats({ data }: { data: Data }) {
   const s = useMemo(() => {
     if (!data) return null;
     const cars = data.rows.filter((r) => r.type === "car");
-    return { cars: cars.length, makes: new Set(cars.map((r) => r.make)).size, review: data.rows.filter((r) => r.review).length };
+    return { cars: cars.length, makes: new Set(cars.map((r) => r.make)).size, review: data.rows.filter((r) => r.reviewYears.length).length };
   }, [data]);
   return (
     <div className="inner">
@@ -211,32 +205,34 @@ function Taxes() {
 }
 
 function Plans() {
+  const { enabled } = useAuth();
+  const popular = PLANS.find((p) => p.popular) ?? PLANS[0];
   return (
     <section id="report" aria-labelledby="reportTitle">
       <div className="inner">
         <div className="sec-head">
           <span className="eyebrow">Plans</span>
-          <h2 id="reportTitle">The estimate is free. The full picture is coming.</h2>
-          <p>Duty is the biggest cost, but not the only one. The landed-cost report adds everything between the auction floor and your driveway.</p>
+          <h2 id="reportTitle">Start free. Upgrade only when you need more.</h2>
+          <p>Most buyers check two or three cars. That's free every day. Comparing a whole auction list? A pass removes the limit.</p>
         </div>
         <div className="plans">
           <div className="plan">
-            <div className="top"><h3>Duty estimate</h3><span className="tag live">Live now</span></div>
-            <div className="price">Free</div>
-            <ul><li>Every vehicle on KRA's CRSP list</li><li>All 5 KRA taxes with formulas</li><li>Direct imports and locally registered cars</li><li>Shareable link to each estimate</li></ul>
-            <Link className="btn ghost" to="/calculator">Open calculator</Link>
+            <div className="top"><h3>Free</h3><span className="tag live">Live now</span></div>
+            <div className="price">KES 0</div>
+            <ul><li>{FREE_DAILY_LIMIT} calculations every day</li><li>Every vehicle on KRA's CRSP list</li><li>All 5 KRA taxes with formulas</li><li>Estimates saved to your account</li></ul>
+            <Link className="btn ghost" to={enabled ? "/signup" : "/calculator"}>{enabled ? "Create free account" : "Open calculator"}</Link>
           </div>
           <div className="plan featured">
-            <div className="top"><h3>Landed-cost report</h3><span className="tag">Coming soon</span></div>
-            <div className="price">{SITE.reportPrice}<small>per vehicle, via M-Pesa</small></div>
-            <ul><li>KRA duty plus freight, marine insurance and port charges</li><li>Clearing, KEBS inspection, NTSA registration and number plates</li><li>Price check against recent Wilphil landings</li><li>Branded PDF to share with your bank or buyer</li></ul>
-            <a className="btn" href={whatsappLink("Hi Wilphil, please let me know when the landed-cost report is available.")} target="_blank" rel="noopener">Notify me on WhatsApp</a>
+            <div className="top"><h3>Passes</h3><span className="tag">Unlimited</span></div>
+            <div className="price">From KES {Math.min(...PLANS.map((p) => p.price))}<small>via M-Pesa</small></div>
+            <ul>{PLANS.map((p) => <li key={p.id}>{p.name}: KES {p.price.toLocaleString("en-KE")} for {p.period}</li>)}<li>No daily limit while the pass runs</li></ul>
+            <Link className="btn" to={enabled ? "/account#plans" : "/calculator"}>Get the {popular.name} pass</Link>
           </div>
           <div className="plan">
-            <div className="top"><h3>Dealer plan</h3><span className="tag">Planned</span></div>
-            <div className="price">Monthly</div>
-            <ul><li>Unlimited landed-cost reports</li><li>Saved quotes and bulk checks for a whole shipment</li><li>Reports carrying your yard's own logo</li><li>Early alerts when KRA changes rates</li></ul>
-            <a className="btn ghost" href={whatsappLink("Hi Wilphil, I'm a dealer and I'm interested in the dealer plan.")} target="_blank" rel="noopener">Register interest</a>
+            <div className="top"><h3>Landed-cost report</h3><span className="tag">Coming soon</span></div>
+            <div className="price">{SITE.reportPrice}<small>per vehicle</small></div>
+            <ul><li>KRA duty plus freight, marine insurance and port charges</li><li>Clearing, KEBS inspection, NTSA registration and plates</li><li>Branded PDF to share with your bank or buyer</li></ul>
+            <a className="btn ghost" href={whatsappLink("Hi Wilphil, please let me know when the landed-cost report is available.")} target="_blank" rel="noopener">Notify me on WhatsApp</a>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
-// KRA's CRSP list, loaded on demand as its own chunk so the landing page paints first.
+// KRA's vehicle list for the browser, loaded on demand. Prices stay on the server: the browser only
+// needs makes, models and variants to build the form, and asks /api/calculate for the figures.
 import { useEffect, useState } from "react";
-import type { CategoryKey, VehicleType } from "./engine";
+import type { VehicleType } from "./engine";
 
 export interface Row {
   id: number;
@@ -11,32 +12,30 @@ export interface Row {
   trans: string;
   drive: string;
   engine: string;
-  cc: number | null;
   body: string;
-  seats: string;
   fuel: string;
-  crsp: number | null;
-  cat: CategoryKey;
-  review: Record<string, number> | null;
+  /** Years of manufacture KRA's 2026 review sets a value for, if any. */
+  reviewYears: string[];
+  /** Listed only in KRA's 2026 review, so only those years can be calculated. */
+  reviewOnly: boolean;
 }
 
-export interface Dataset { source: string; effective: string; rows: Row[] }
+export interface Dataset { effective: string; rows: Row[] }
 
-interface RawData { source: string; effective: string; fields: string[]; rows: unknown[][] }
+interface Raw { effective: string; fields: string[]; rows: unknown[][] }
 
 let cache: Promise<Dataset> | null = null;
 
 export function loadData(): Promise<Dataset> {
-  cache ??= import("../data/crsp.json").then((m) => {
-    const raw = (m.default ?? m) as unknown as RawData;
+  cache ??= import("../data/vehicles.json").then((m) => {
+    const raw = (m.default ?? m) as unknown as Raw;
     const ix = Object.fromEntries(raw.fields.map((f, i) => [f, i]));
     const rows = raw.rows.map((r, id) => ({
-      id,
-      type: r[ix.type], make: r[ix.make], model: r[ix.model], code: r[ix.code] || "", trans: r[ix.trans] || "",
-      drive: r[ix.drive] || "", engine: r[ix.engine] || "Not listed", cc: r[ix.cc], body: r[ix.body] || "",
-      seats: r[ix.seats] || "", fuel: r[ix.fuel] || "", crsp: r[ix.crsp], cat: r[ix.cat], review: r[ix.review] || null,
+      id, type: r[ix.type], make: r[ix.make], model: r[ix.model], code: r[ix.code], trans: r[ix.trans], drive: r[ix.drive],
+      engine: r[ix.engine], body: r[ix.body], fuel: r[ix.fuel],
+      reviewYears: (r[ix.reviewYears] || []) as string[], reviewOnly: r[ix.reviewOnly] === 1,
     }) as Row);
-    return { source: raw.source, effective: raw.effective, rows };
+    return { effective: raw.effective, rows };
   });
   return cache;
 }
