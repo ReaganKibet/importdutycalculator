@@ -54,11 +54,11 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
         <button className="close" type="button" onClick={onClose} aria-label="Close">×</button>
         {plan && <>
           <span className="eyebrow">Pay with M-Pesa</span>
-          <h2 id="payTitle">{plan.name} pass, {price}</h2>
+          <h2 id="payTitle">{/pass$/i.test(plan.name) ? plan.name : `${plan.name} pass`}, {price}</h2>
 
           {(step.s === "form" || step.s === "sending") && (
             <form onSubmit={send} className="pay-form">
-              <p className="lede">We'll send a payment prompt to your phone. Enter your M-Pesa PIN there and your pass switches on right away.</p>
+              <p className="lede">Enter your M-Pesa number and we'll pop the payment prompt straight onto your phone. Type your PIN there and your pass switches on here instantly. No paybill or account numbers to type.</p>
               <label>M-Pesa number
                 <input type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={step.s === "sending"} autoFocus />
               </label>

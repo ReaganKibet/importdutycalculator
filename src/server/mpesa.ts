@@ -26,9 +26,13 @@ export function mpesaConfig(env: Env): MpesaConfig | null {
   if (!key || !secret || !shortcode || !passkey || !cbSecret || !site) return null;
   const type = env.MPESA_TYPE === "till" ? "till" : "paybill";
   if (type === "till" && !env.MPESA_TILL) return null;
+  // Safaricom's test line (shortcode 174379) can take real money from a real phone, and it goes to Safaricom,
+  // not to Wilphil. So the live site (Netlify CONTEXT=production) only takes payments on the production line.
+  const live = env.MPESA_ENV === "production";
+  if (!live && env.CONTEXT === "production" && env.MPESA_ALLOW_SANDBOX !== "1") return null;
   const test = Number(env.MPESA_TEST_AMOUNT);
   return {
-    base: env.MPESA_ENV === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke",
+    base: live ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke",
     key, secret, shortcode, passkey, type, till: env.MPESA_TILL ?? "",
     callbackUrl: `${site.replace(/\/$/, "")}/api/mpesa-callback?key=${encodeURIComponent(cbSecret)}`,
     testAmount: Number.isFinite(test) && test > 0 ? Math.round(test) : null,

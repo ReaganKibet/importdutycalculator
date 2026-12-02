@@ -9,7 +9,7 @@ import { kes, num, titleCase } from "../lib/format";
 import { PLANS, SITE, whatsappLink } from "../lib/site";
 import { ShieldMark } from "../components/ShieldMark";
 import { ServiceCards } from "../components/ServiceCards";
-import { LifetimeLine } from "../components/PlanCards";
+import { LifetimeLine, useBuy } from "../components/PlanCards";
 import "../styles/home.css";
 
 const THIS_YEAR = new Date().getFullYear();
@@ -286,6 +286,7 @@ function Taxes() {
 
 function Plans() {
   const { enabled, session } = useAuth();
+  const buy = useBuy();
   return (
     <section id="plans" aria-labelledby="plansTitle">
       <div className="inner">
@@ -313,12 +314,13 @@ function Plans() {
               <div className="price"><small>KES</small>{p.price.toLocaleString("en-KE")}<span className="per">/ {p.period}</span></div>
               {p.save && <p className="save">{p.save}</p>}
               <p className="pitch">{p.pitch}</p>
-              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>Pay by M-Pesa, on in minutes</li></ul>
-              <Link className={`btn${p.popular ? "" : " ghost"}`} to={enabled ? (session ? "/dashboard#plans" : `/signup?next=${encodeURIComponent("/dashboard#plans")}`) : "/calculator"}>Get {p.name}</Link>
+              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>{buy.mpesa ? "M-Pesa prompt on your phone, on instantly" : "Pay by M-Pesa, on in minutes"}</li></ul>
+              {buy.button(p, `btn${p.popular ? "" : " ghost"}`, `Get ${p.name}`)}
             </div>
           ))}
         </div>
-        <LifetimeLine />
+        <LifetimeLine buy={buy} />
+        {buy.modal}
         <p className="plans-note">Coming soon: a full landed-cost report ({SITE.reportPrice}) with freight, port, clearing, KEBS and registration. <a href={whatsappLink("Hi Wilphil, please let me know when the landed-cost report is available.")} target="_blank" rel="noopener">Tell me when it's ready</a></p>
       </div>
     </section>
