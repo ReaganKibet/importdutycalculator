@@ -59,6 +59,15 @@ export function DashboardPage() {
   const [saved, setSaved] = useState<Saved[] | null>(null);
   const [q, setQ] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  // Just paid for a pass (?pass=on): say so at the top, then tidy the address
+  const [params, setParams] = useSearchParams();
+  const [justPaid] = useState(params.get("pass") === "on");
+  useEffect(() => {
+    if (params.get("pass") !== "on") return;
+    const next = new URLSearchParams(params); next.delete("pass");
+    setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!session) return;
     fetch("/api/admin?days=1", { headers: { authorization: `Bearer ${session.access_token}` } }).then((r) => setIsAdmin(r.ok)).catch(() => undefined);
@@ -102,6 +111,16 @@ export function DashboardPage() {
           <Link className="btn big" to="/calculator">New calculation <span className="arrow">→</span></Link>
         </div>
       </div>
+
+      {justPaid && (
+        <div className="inner">
+          <div className="paid-banner" role="status">
+            <p><b>Payment received. Your {usage?.plan ? planName(usage.plan) : "pass"} is on.</b>{" "}
+              {usage?.remaining === null ? (usage.planExpiresAt ? `Unlimited calculations until ${fmtDate(usage.planExpiresAt)}.` : "Unlimited calculations, no end date.") : "Unlimited calculations from now."}</p>
+            <Link className="btn" to="/calculator">Start calculating <span className="arrow">→</span></Link>
+          </div>
+        </div>
+      )}
 
       <div className="inner tiles">
         <div className="tile">

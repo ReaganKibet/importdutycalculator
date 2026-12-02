@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { normalisePhone } from "../lib/phone";
 import { mpesaAvailable, paymentState, startPayment } from "../lib/pay";
@@ -8,6 +9,9 @@ import { fmtDate } from "./UsageBadge";
 
 type Step = { s: "checking" } | { s: "off" } | { s: "form"; error?: string } | { s: "sending" } | { s: "waiting"; id: string; note: string } | { s: "paid"; expiresAt: string | null } | { s: "failed"; message: string };
 
+/** Sent when a pass switches on, so the calculator can close its pop-up and finish the check that was blocked. */
+export const PASS_ON_EVENT = "wilphil:pass-on";
+
 /** Pay for a pass: enter the M-Pesa number, get the prompt on the phone, enter the PIN, and the pass switches on. */
 export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -15,6 +19,29 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
   const [phone, setPhone] = useState("");
   const [step, setStep] = useState<Step>({ s: "form" });
   const token = session?.access_token ?? "";
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const onCalculator = pathname.startsWith("/calculator");
+  const [countdown, setCountdown] = useState(4);
+
+  // Paid: take them straight to where they calculate. On the calculator they stay with their car filled in
+  // and the check they were trying runs; anywhere else they land on their dashboard.
+  const goOn = () => {
+    window.dispatchEvent(new CustomEvent(PASS_ON_EVENT));
+    onClose();
+    if (!onCalculator) navigate("/dashboard?pass=on");
+  };
+  const goOnRef = useRef(goOn);
+  goOnRef.current = goOn;
+  useEffect(() => {
+    if (step.s !== "paid") return;
+    setCountdown(4);
+    const t = setInterval(() => setCountdown((c) => {
+      if (c <= 1) { clearInterval(t); goOnRef.current(); return 0; }
+      return c - 1;
+    }), 1000);
+    return () => clearInterval(t);
+  }, [step.s]);
 
   useEffect(() => {
     const d = ref.current; if (!d) return;
@@ -98,7 +125,8 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
           {step.s === "paid" && (
             <div className="pay-done" aria-live="polite">
               <p className="lede"><b>Payment received. Your {passName} is on.</b> {step.expiresAt ? `Unlimited calculations until ${fmtDate(step.expiresAt)}.` : "Unlimited calculations, for life."}</p>
-              <button className="btn" type="button" onClick={onClose}>Start calculating</button>
+              <p className="hint">{onCalculator ? "Taking you back to your calculation" : "Taking you to your dashboard"} in {countdown}…</p>
+              <button className="btn" type="button" onClick={goOn}>{onCalculator ? "Continue calculating" : "Go to my dashboard"}</button>
             </div>
           )}
 
