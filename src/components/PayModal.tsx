@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../lib/auth";
+import { normalisePhone } from "../lib/phone";
+import { paymentState, startPayment } from "../lib/pay";
+import type { Plan } from "../lib/site";
+import { fmtDate } from "./UsageBadge";
+
+type Step = { s: "form"; error?: string } | { s: "sending" } | { s: "waiting"; id: string; note: string } | { s: "paid"; expiresAt: string | null } | { s: "failed"; message: string };
+
+/** Pay for a pass: enter the M-Pesa number, get the prompt on the phone, enter the PIN, and the pass switches on. */
+export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { session, profile, refresh } = useAuth();
+  const [phone, setPhone] = useState("");
+  const [step, setStep] = useState<Step>({ s: "form" });
+  const token = session?.access_token ?? "";
+
+  useEffect(() => {
+    const d = ref.current; if (!d) return;
+    if (plan && !d.open) { setStep({ s: "form" }); setPhone((p) => p || profile?.phone || ""); d.showModal(); }
+    else if (!plan && d.open) d.close();
+  }, [plan, profile?.phone]);
+
+  // Watch the payment every 3 seconds until Safaricom answers (about 2 minutes at most).
+  useEffect(() => {
+    if (step.s !== "waiting") return;
+    let stop = false, tries = 0;
+    const tick = async () => {
+      if (stop) return;
+      const p = await paymentState(token, step.id);
+      if (stop) return;
+      if (p?.status === "paid") { setStep({ s: "paid", expiresAt: p.expiresAt ?? null }); void refresh(); return; }
+      if (p?.status === "failed") { setStep({ s: "failed", message: p.message || "The payment didn't go through." }); return; }
+      if (++tries > 50) { setStep({ s: "failed", message: "We didn't hear back from M-Pesa. If money left your account, message us on WhatsApp with the M-Pesa code and we'll switch your pass on." }); return; }
+      setTimeout(tick, 3000);
+    };
+    const t = setTimeout(tick, 4000);
+    return () => { stop = true; clearTimeout(t); };
+  }, [step, token, refresh]);
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!plan) return;
+    if (!normalisePhone(phone)) { setStep({ s: "form", error: "Enter your M-Pesa number, such as 0712 345 678." }); return; }
+    setStep({ s: "sending" });
+    const r = await startPayment(token, plan.id, phone);
+    setStep(r.ok ? { s: "waiting", id: r.data.id, note: r.data.message } : { s: "failed", message: r.message });
+  };
+
+  const price = plan ? `KES ${plan.price.toLocaleString("en-KE")}` : "";
+  return (
+    <dialog ref={ref} className="limit-modal pay-modal" onClose={onClose} aria-labelledby="payTitle">
+      <div className="limit-body">
+        <button className="close" type="button" onClick={onClose} aria-label="Close">×</button>
+        {plan && <>
+          <span className="eyebrow">Pay with M-Pesa</span>
+          <h2 id="payTitle">{plan.name} pass, {price}</h2>
+
+          {(step.s === "form" || step.s === "sending") && (
+            <form onSubmit={send} className="pay-form">
+              <p className="lede">We'll send a payment prompt to your phone. Enter your M-Pesa PIN there and your pass switches on right away.</p>
+              <label>M-Pesa number
+                <input type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={step.s === "sending"} autoFocus />
+              </label>
+              {step.s === "form" && step.error && <p className="pay-error" role="alert">{step.error}</p>}
+              <button className="btn" type="submit" disabled={step.s === "sending"}>{step.s === "sending" ? "Sending the prompt…" : `Send M-Pesa prompt for ${price}`}</button>
+              <p className="hint">Paid to Imports by Wilphil. You'll get an M-Pesa SMS as your receipt.</p>
+            </form>
+          )}
+
+          {step.s === "waiting" && (
+            <div className="pay-wait" aria-live="polite">
+              <span className="spinner" aria-hidden="true" />
+              <p className="lede"><b>Check your phone.</b> {step.note}</p>
+              <p className="hint">Keep this window open. It updates by itself once you've paid.</p>
+            </div>
+          )}
+
+          {step.s === "paid" && (
+            <div className="pay-done" aria-live="polite">
+              <p className="lede"><b>Payment received. Your {plan.name} pass is on.</b> {step.expiresAt ? `Unlimited calculations until ${fmtDate(step.expiresAt)}.` : "Unlimited calculations, for life."}</p>
+              <button className="btn" type="button" onClick={onClose}>Start calculating</button>
+            </div>
+          )}
+
+          {step.s === "failed" && (
+            <div className="pay-failed" aria-live="polite">
+              <p className="pay-error" role="alert">{step.message}</p>
+              <button className="btn" type="button" onClick={() => setStep({ s: "form" })}>Try again</button>
+            </div>
+          )}
+        </>}
+      </div>
+    </dialog>
+  );
+}

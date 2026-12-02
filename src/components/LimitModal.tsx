@@ -23,7 +23,6 @@ export function LimitModal({ open, reason = "ACCOUNT", onClose }: { open: boolea
           Free calculations come back at {fmtDate(nextReset().toISOString())}. Need more today? Pick a pass and pay by M-Pesa.
         </p>
         <PlanCards compact />
-        <p className="hint">M-Pesa checkout on the site is coming. For now, tap a plan to message us on WhatsApp and we'll switch it on for your account.</p>
       </div>
     </dialog>
   );

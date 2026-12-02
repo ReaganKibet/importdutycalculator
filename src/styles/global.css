@@ -208,3 +208,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .plan-card.value .flag, .plan.value .flag { background: var(--onyx); color: #fff; }
 .lifetime-line { margin: 18px 0 0; padding: 14px 18px; border: 1px dashed var(--gold-fill); border-radius: 10px; background: var(--gold-wash); font-size: 14.5px; color: var(--soft); text-align: center; }
 .lifetime-line b { color: var(--fg); }
+
+/* M-Pesa checkout */
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pay-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.pay-modal { width: min(480px, calc(100vw - 32px)); }
+.pay-form { display: grid; gap: 14px; }
+.pay-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.pay-form input { font: 500 18px var(--mono); padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.pay-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.pay-error { margin: 0; color: #b42318; font-size: 14px; }
+.pay-wait, .pay-done, .pay-failed { display: grid; gap: 12px; justify-items: start; }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

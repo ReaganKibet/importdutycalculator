@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Usage } from "../lib/quota";
 import type { Store } from "./handler";
 import type { AdminStore } from "./admin";
+import type { PayStore, PayStatus } from "./pay";
+import { ALL_PLANS } from "../lib/site";
 
 interface UsageRow { used: number; unlimited: boolean; plan: string; plan_expires_at: string | null }
 const toUsage = (d: UsageRow, limit: number): Usage =>
@@ -64,6 +66,44 @@ export function supabaseAdminStore(url: string | undefined, serviceKey: string |
       const { data, error } = await db.rpc("admin_grant_pass", { p_email: email, p_plan: plan, p_days: days, p_amount: amount, p_receipt: receipt });
       if (error) throw error;
       return data as { ok: boolean; message?: string; expires_at?: string | null };
+    },
+  };
+}
+
+/** Storage for M-Pesa payments. Server only. */
+export function supabasePayStore(url: string | undefined, serviceKey: string | undefined): PayStore | null {
+  if (!url || !serviceKey) return null;
+  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const plan = (id: string) => ALL_PLANS.find((p) => p.id === id);
+  return {
+    async userFor(token) {
+      const { data, error } = await db.auth.getUser(token);
+      return error || !data.user ? null : data.user.id;
+    },
+    async createPayment({ userId, plan: planId, amount, phone }) {
+      const { data, error } = await db.from("payments")
+        .insert({ user_id: userId, plan: planId, days: plan(planId)?.days ?? null, amount_kes: amount, phone }).select("id").single();
+      if (error) throw error;
+      return (data as { id: string }).id;
+    },
+    async attachCheckout(id, checkout, merchant) {
+      const { error } = await db.from("payments").update({ checkout_request_id: checkout, merchant_request_id: merchant, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw error;
+    },
+    async failPayment(id, message) {
+      await db.from("payments").update({ status: "failed", message, updated_at: new Date().toISOString() }).eq("id", id);
+    },
+    async getPayment(id, userId) {
+      const { data } = await db.from("payments")
+        .select("id, status, plan, amount_kes, checkout_request_id, created_at, message, subscriptions(expires_at)")
+        .eq("id", id).eq("user_id", userId).maybeSingle();
+      if (!data) return null;
+      const d = data as unknown as { id: string; status: PayStatus; plan: string; amount_kes: number; checkout_request_id: string | null; created_at: string; message: string | null; subscriptions: { expires_at: string | null } | null };
+      return { id: d.id, status: d.status, plan: d.plan, amount: d.amount_kes, checkoutRequestId: d.checkout_request_id, createdAt: d.created_at, message: d.message, expiresAt: d.subscriptions?.expires_at ?? null };
+    },
+    async completePayment(r) {
+      const { error } = await db.rpc("complete_payment", { p_checkout: r.checkoutRequestId, p_ok: r.ok, p_message: r.message, p_receipt: r.receipt, p_amount: r.amount });
+      if (error) throw error;
     },
   };
 }

@@ -79,3 +79,5 @@
 .acc-plans { display: grid; gap: 14px; }
 .acc-plans .hint { color: var(--muted); font-size: 13px; margin: 0; }
 .page-account > .inner { width: 100%; }
+.btn.google { background: #fff; color: var(--fg); border-color: var(--line-strong); font-weight: 600; }
+.btn.google:hover { background: var(--panel); border-color: var(--fg); color: var(--fg); }

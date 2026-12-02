@@ -15,7 +15,7 @@ Built with React 18, TypeScript and Vite, with Supabase for accounts and a Netli
 
 ## Turning accounts on (one time)
 1. Create a free project at supabase.com. Region: closest to Kenya (for example Frankfurt or Mumbai).
-2. Supabase > SQL Editor > New query: paste `supabase/migrations/001_accounts.sql` and Run. Then do the same with `002_devices.sql` and `003_admin.sql`, in that order.
+2. Supabase > SQL Editor > New query: paste `supabase/migrations/001_accounts.sql` and Run. Then do the same with `002_devices.sql`, `003_admin.sql` and `004_payments.sql`, in that order.
 3. Supabase > Authentication > URL Configuration: Site URL = your live address (for example `https://wilphil-duty-calculator.netlify.app`). Add the same address with `/**` under Redirect URLs.
 4. Supabase > Project Settings > API: copy the Project URL, the `anon` public key and the `service_role` secret key.
 5. Netlify > Project configuration > Environment variables, add:
@@ -25,10 +25,24 @@ Built with React 18, TypeScript and Vite, with Supabase for accounts and a Netli
    - `ADMIN_EMAILS`: the email(s) allowed into `/admin`, comma separated
 6. Netlify > Deploys > Trigger deploy. Sign-up is live.
 
-Optional: to skip email confirmation, turn off Supabase > Authentication > Providers > Email > Confirm email. For Google sign-in, turn on the Google provider in Supabase and set `VITE_GOOGLE_SIGN_IN=1`.
+Optional: to skip email confirmation, turn off Supabase > Authentication > Providers > Email > Confirm email.
 
-## Giving someone a pass (until M-Pesa is connected)
-Supabase > Table Editor > `subscriptions` > Insert row: `user_id` (from Authentication > Users), `plan` (`DAY`, `MONTH`, `YEAR` or `LIFETIME`), `expires_at` (now + 1, 30 or 365 days, empty for Lifetime). Easier: use **Switch on a pass** on `/admin`, `amount_kes`, `mpesa_receipt`.
+## Google sign-in
+1. Google Cloud Console > APIs & Services > OAuth consent screen: External, app name "Imports by Wilphil", your support email. Publish it.
+2. Credentials > Create credentials > OAuth client ID > Web application. Authorised redirect URI: `https://<your-project>.supabase.co/auth/v1/callback`.
+3. Supabase > Authentication > Providers > Google: turn on, paste the Client ID and Client secret, Save.
+4. Netlify: add `VITE_GOOGLE_SIGN_IN=1` and redeploy. "Continue with Google" appears on sign-in and sign-up.
+
+## M-Pesa prompt (STK push)
+"Get Day/Monthly/Yearly/Lifetime" sends an M-Pesa prompt to the buyer's phone. When they enter their PIN, Safaricom calls `/api/mpesa-callback`, the payment is recorded in `payments` and the pass switches on by itself. If the callback is slow, the page asks Safaricom directly after 25 seconds.
+1. developer.safaricom.co.ke > My Apps > Add app with **M-Pesa Express**. Copy the consumer key and secret.
+2. Test first with the sandbox: `MPESA_ENV=sandbox`, `MPESA_SHORTCODE=174379` and the sandbox passkey from Daraja's test credentials.
+3. Go live: Daraja > Go Live with your Paybill or Till. Safaricom emails the production passkey. Set `MPESA_ENV=production`, your shortcode, passkey, and for a till `MPESA_TYPE=till` and `MPESA_TILL`.
+4. Netlify: add the `MPESA_*` variables from `.env.example` (with a long random `MPESA_CALLBACK_SECRET`) and redeploy. Set `MPESA_TEST_AMOUNT=1` to try a real KES 1 payment, then remove it.
+Until these are set, "Get" opens WhatsApp as before.
+
+## Giving someone a pass by hand
+Use **Switch on a pass** on `/admin` (email, pass, amount, M-Pesa code). A new pass starts when the current one ends.
 
 ## Run it
 ```
