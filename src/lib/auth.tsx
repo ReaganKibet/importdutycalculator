@@ -72,11 +72,6 @@ export function useAuth(): AuthState {
   return v;
 }
 
-/** "07xx xxx xxx", "+254 7xx…" or "2547…" to 2547XXXXXXXX. Returns null if it isn't a Kenyan mobile number. */
-export function normalisePhone(input: string): string | null {
-  const d = input.replace(/[\s\-()]/g, "").replace(/^\+/, "");
-  const m = d.match(/^(?:254|0)?([17]\d{8})$/);
-  return m ? "254" + m[1] : null;
-}
+export { normalisePhone } from "./phone";
 
 export const firstName = (p: Profile | null, email?: string) => (p?.full_name?.trim().split(/\s+/)[0]) || email?.split("@")[0] || "there";

@@ -194,7 +194,6 @@ export function DashboardPage() {
         <h2>{unlimited ? "Your pass and others" : `Need more than ${FREE_DAILY_LIMIT} a day?`}</h2>
         <p className="lede">Unlimited calculations for as long as your pass runs. Paid by M-Pesa.</p>
         <PlanCards />
-        <p className="hint">M-Pesa checkout on the site is coming. For now, tap a plan to message us on WhatsApp and we'll switch it on for your account.</p>
       </section>
     </main>
   );
