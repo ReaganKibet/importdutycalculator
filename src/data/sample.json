@@ -1,0 +1,19 @@
+{
+ "vehicleId": 4991,
+ "make": "TOYOTA",
+ "model": "HARRIER PROGRESS",
+ "engine": "1996cc",
+ "fuel": "Petrol",
+ "code": "DBA-ASU60W-ANTST(S)",
+ "yom": 2019,
+ "importYear": 2026,
+ "depreciation": 0.6,
+ "importDutyRate": 0.35,
+ "exciseRate": 0.25,
+ "customsValue": 1161738,
+ "importDuty": 406608,
+ "excise": 392086,
+ "vat": 313669,
+ "levies": 52278,
+ "total": 1164642
+}
