@@ -6,6 +6,7 @@ import { HomePage } from "./pages/HomePage";
 import { CalculatorPage } from "./pages/CalculatorPage";
 import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage } from "./pages/AuthPages";
 import { DashboardPage } from "./pages/DashboardPage";
+import { AdminPage } from "./pages/AdminPage";
 
 /** Scroll to the top on a new page, or to the section named in the hash. */
 function ScrollManager() {
@@ -37,7 +38,7 @@ export default function App() {
   const page = pathname === "/" ? "home" : pathname.startsWith("/calculator") ? "calc" : "other";
   useEffect(() => {
     const titles: Record<string, string> = {
-      "/calculator": "Duty calculator", "/signup": "Create account", "/login": "Sign in", "/dashboard": "Your dashboard",
+      "/calculator": "Duty calculator", "/signup": "Create account", "/login": "Sign in", "/dashboard": "Your dashboard", "/admin": "Admin",
       "/forgot-password": "Reset password", "/reset-password": "New password",
     };
     document.title = titles[pathname] ? `${titles[pathname]} · Imports by Wilphil` : "Wilphil Duty Calculator · Kenya import duty from KRA's CRSP";
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/account" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

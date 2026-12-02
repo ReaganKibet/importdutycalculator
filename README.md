@@ -15,19 +15,20 @@ Built with React 18, TypeScript and Vite, with Supabase for accounts and a Netli
 
 ## Turning accounts on (one time)
 1. Create a free project at supabase.com. Region: closest to Kenya (for example Frankfurt or Mumbai).
-2. Supabase > SQL Editor > New query: paste `supabase/migrations/001_accounts.sql` and Run. Then do the same with `002_devices.sql`.
+2. Supabase > SQL Editor > New query: paste `supabase/migrations/001_accounts.sql` and Run. Then do the same with `002_devices.sql` and `003_admin.sql`, in that order.
 3. Supabase > Authentication > URL Configuration: Site URL = your live address (for example `https://wilphil-duty-calculator.netlify.app`). Add the same address with `/**` under Redirect URLs.
 4. Supabase > Project Settings > API: copy the Project URL, the `anon` public key and the `service_role` secret key.
 5. Netlify > Project configuration > Environment variables, add:
    - `VITE_SUPABASE_URL` and `SUPABASE_URL`: the Project URL
    - `VITE_SUPABASE_ANON_KEY`: the anon key
    - `SUPABASE_SERVICE_ROLE_KEY`: the service_role key (secret, server only)
+   - `ADMIN_EMAILS`: the email(s) allowed into `/admin`, comma separated
 6. Netlify > Deploys > Trigger deploy. Sign-up is live.
 
 Optional: to skip email confirmation, turn off Supabase > Authentication > Providers > Email > Confirm email. For Google sign-in, turn on the Google provider in Supabase and set `VITE_GOOGLE_SIGN_IN=1`.
 
 ## Giving someone a pass (until M-Pesa is connected)
-Supabase > Table Editor > `subscriptions` > Insert row: `user_id` (from Authentication > Users), `plan` (`DAY`, `YEAR` or `LIFETIME`), `expires_at` (now + 1 day, now + 365 days, or empty for Lifetime), `amount_kes`, `mpesa_receipt`.
+Supabase > Table Editor > `subscriptions` > Insert row: `user_id` (from Authentication > Users), `plan` (`DAY`, `MONTH` or `YEAR`), `expires_at` (now + 1, 30 or 365 days). Easier: use **Switch on a pass** on `/admin`, `amount_kes`, `mpesa_receipt`.
 
 ## Run it
 ```
@@ -40,6 +41,7 @@ npm run build      # production build in dist/
 
 ## Pages
 - `/`: landing page, light theme. "Check for free" with a quick pick, sample estimate, the free-to-paid steps, features with a dashboard preview, pricing, Wilphil's services (clearing and port charges, clearance, importing a specific car), KRA's taxes, FAQ.
+- `/admin`: for the emails in `ADMIN_EMAILS`. Revenue, active passes, accounts, checks per day, guest checks, the cars people check most, latest checks, payments, and a form to switch on a pass after an M-Pesa payment.
 - `/dashboard`: after sign-in. Free checks left or the pass, your cars (latest estimate per car), searchable history with CSV download, Wilphil services, passes.
 - `/calculator`: the full calculator. The address bar always holds the current selection, so every estimate can be shared. Each estimate has "Import this car with Wilphil" (WhatsApp with the car and the duty filled in), copy link, and print or save as PDF. On phones a running total follows the form.
 

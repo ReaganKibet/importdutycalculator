@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { firstName, useAuth } from "../lib/auth";
 import { kes, titleCase } from "../lib/format";
 import { FREE_DAILY_LIMIT, nextReset } from "../lib/quota";
-import { whatsappLink } from "../lib/site";
+import { PLANS, whatsappLink } from "../lib/site";
 import { UsageBadge, fmtDate, planName } from "../components/UsageBadge";
 import { PlanCards } from "../components/PlanCards";
 import { ServiceCards } from "../components/ServiceCards";
@@ -58,6 +58,11 @@ export function DashboardPage() {
   const { enabled, ready, session, profile, usage, refresh, signOut } = useAuth();
   const [saved, setSaved] = useState<Saved[] | null>(null);
   const [q, setQ] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!session) return;
+    fetch("/api/admin?days=1", { headers: { authorization: `Bearer ${session.access_token}` } }).then((r) => setIsAdmin(r.ok)).catch(() => undefined);
+  }, [session?.access_token]);
 
   useEffect(() => {
     if (!session || !supabase) return;
@@ -92,7 +97,10 @@ export function DashboardPage() {
             <button className="linklike" onClick={() => void signOut()}>Sign out</button>
           </div>
         </div>
-        <Link className="btn big" to="/calculator">New calculation <span className="arrow">→</span></Link>
+        <div className="cta-row">
+          {isAdmin && <Link className="btn ghost big" to="/admin">Admin</Link>}
+          <Link className="btn big" to="/calculator">New calculation <span className="arrow">→</span></Link>
+        </div>
       </div>
 
       <div className="inner tiles">
@@ -174,7 +182,7 @@ export function DashboardPage() {
           {!unlimited && (
             <section className="acc-card upsell">
               <h2>Checking many cars?</h2>
-              <p className="muted">A pass removes the daily limit. From KES 250 by M-Pesa.</p>
+              <p className="muted">A pass removes the daily limit. From KES {Math.min(...PLANS.map((p) => p.price))} by M-Pesa.</p>
               <a className="btn" href="#plans">See passes</a>
             </section>
           )}
