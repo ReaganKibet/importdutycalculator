@@ -6,7 +6,7 @@ import { LIFETIME, PLANS, whatsappLink, type Plan } from "../lib/site";
 import { PayModal } from "./PayModal";
 
 const ask = (p: Plan, email: string) =>
-  whatsappLink(`Hi Wilphil, I'd like the ${p.name} pass (KES ${p.price.toLocaleString("en-KE")}) for the duty calculator.${email ? ` My account email is ${email}.` : ""}`);
+  whatsappLink(`Hi Wilphil, I'd like the ${/pass$/i.test(p.name) ? p.name : `${p.name} pass`} (KES ${p.price.toLocaleString("en-KE")}) for the duty calculator.${email ? ` My account email is ${email}.` : ""}`);
 
 const ALL_PLANS = [...PLANS, LIFETIME];
 export const planById = (id: string | null | undefined) => ALL_PLANS.find((p) => p.id === (id ?? "").toUpperCase()) ?? null;
@@ -15,30 +15,28 @@ export const planById = (id: string | null | undefined) => ALL_PLANS.find((p) =>
 export const buyAfterSignup = (p: Plan) => `/signup?next=${encodeURIComponent(`/dashboard?buy=${p.id.toLowerCase()}#plans`)}`;
 
 /**
- * How "Get" works everywhere: signed in → the M-Pesa box opens right here and asks for the phone number;
- * not signed in → sign up first, then the box opens on the dashboard; M-Pesa switched off → WhatsApp.
- * While we're still checking whether M-Pesa is on, the button waits for the answer instead of guessing.
+ * How "Get" works everywhere: signed in → the M-Pesa box opens and asks for the phone number;
+ * not signed in → sign up first, then the box opens on the dashboard for the pass you picked.
+ * Only a site running without accounts (nowhere to attach a pass) sends people to WhatsApp.
  */
 export function useBuy() {
   const { session, enabled } = useAuth();
   const navigate = useNavigate();
-  const [mpesa, setMpesa] = useState<boolean | null>(null);
+  const [mpesa, setMpesa] = useState(false);
   const [paying, setPaying] = useState<Plan | null>(null);
   useEffect(() => { void mpesaAvailable().then(setMpesa); }, []);
   const email = session?.user.email ?? "";
 
-  const go = (on: boolean, p: Plan) => {
-    if (on && enabled && session) { setPaying(p); return; }
-    if (on && enabled) { navigate(buyAfterSignup(p)); return; }
+  const buy = (p: Plan) => {
+    if (enabled && session) { setPaying(p); return; }
+    if (enabled) { navigate(buyAfterSignup(p)); return; }
     window.open(ask(p, email), "_blank", "noopener");
   };
-  // Synchronous when we already know, so the WhatsApp tab isn't blocked as a pop-up
-  const buy = (p: Plan) => { if (mpesa !== null) go(mpesa, p); else void mpesaAvailable().then((on) => go(on, p)); };
 
   const button = (p: Plan, className: string, label: string) => (
     <button type="button" className={className} onClick={() => buy(p)}>{label}</button>
   );
-  return { mpesa: !!mpesa, buy, button, modal: <PayModal plan={paying} onClose={() => setPaying(null)} /> };
+  return { mpesa, buy, button, modal: <PayModal plan={paying} onClose={() => setPaying(null)} /> };
 }
 
 /** Paid passes. */

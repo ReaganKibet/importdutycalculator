@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { normalisePhone } from "../lib/phone";
-import { paymentState, startPayment } from "../lib/pay";
+import { mpesaAvailable, paymentState, startPayment } from "../lib/pay";
+import { whatsappLink } from "../lib/site";
 import type { Plan } from "../lib/site";
 import { fmtDate } from "./UsageBadge";
 
-type Step = { s: "form"; error?: string } | { s: "sending" } | { s: "waiting"; id: string; note: string } | { s: "paid"; expiresAt: string | null } | { s: "failed"; message: string };
+type Step = { s: "checking" } | { s: "off" } | { s: "form"; error?: string } | { s: "sending" } | { s: "waiting"; id: string; note: string } | { s: "paid"; expiresAt: string | null } | { s: "failed"; message: string };
 
 /** Pay for a pass: enter the M-Pesa number, get the prompt on the phone, enter the PIN, and the pass switches on. */
 export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }) {
@@ -17,7 +18,10 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
 
   useEffect(() => {
     const d = ref.current; if (!d) return;
-    if (plan && !d.open) { setStep({ s: "form" }); setPhone((p) => p || profile?.phone || ""); d.showModal(); }
+    if (plan && !d.open) {
+      setStep({ s: "checking" }); setPhone((p) => p || profile?.phone || ""); d.showModal();
+      void mpesaAvailable().then((on) => setStep((cur) => (cur.s === "checking" ? (on ? { s: "form" } : { s: "off" }) : cur)));
+    }
     else if (!plan && d.open) d.close();
   }, [plan, profile?.phone]);
 
@@ -48,13 +52,28 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
   };
 
   const price = plan ? `KES ${plan.price.toLocaleString("en-KE")}` : "";
+  // "Day Pass" already says pass: no "Day Pass pass"
+  const passName = plan ? (/pass$/i.test(plan.name) ? plan.name : `${plan.name} pass`) : "";
   return (
     <dialog ref={ref} className="limit-modal pay-modal" onClose={onClose} aria-labelledby="payTitle">
       <div className="limit-body">
         <button className="close" type="button" onClick={onClose} aria-label="Close">×</button>
         {plan && <>
           <span className="eyebrow">Pay with M-Pesa</span>
-          <h2 id="payTitle">{plan.name} pass, {price}</h2>
+          <h2 id="payTitle">{passName}, {price}</h2>
+
+          {step.s === "checking" && (
+            <div className="pay-wait" aria-live="polite"><span className="spinner" aria-hidden="true" /><p className="lede">Getting M-Pesa ready…</p></div>
+          )}
+
+          {step.s === "off" && (
+            <div className="pay-failed" aria-live="polite">
+              <p className="pay-error" role="alert">Paying by M-Pesa prompt isn't available right now.</p>
+              <p className="lede">Send us a WhatsApp for the {passName} and we'll switch it on for your account as soon as you've paid.</p>
+              <a className="btn" target="_blank" rel="noopener"
+                href={whatsappLink(`Hi Wilphil, I'd like the ${passName} (${price}) for the duty calculator.${session?.user.email ? ` My account email is ${session.user.email}.` : ""}`)}>Message us on WhatsApp</a>
+            </div>
+          )}
 
           {(step.s === "form" || step.s === "sending") && (
             <form onSubmit={send} className="pay-form">
@@ -78,7 +97,7 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
 
           {step.s === "paid" && (
             <div className="pay-done" aria-live="polite">
-              <p className="lede"><b>Payment received. Your {plan.name} pass is on.</b> {step.expiresAt ? `Unlimited calculations until ${fmtDate(step.expiresAt)}.` : "Unlimited calculations, for life."}</p>
+              <p className="lede"><b>Payment received. Your {passName} is on.</b> {step.expiresAt ? `Unlimited calculations until ${fmtDate(step.expiresAt)}.` : "Unlimited calculations, for life."}</p>
               <button className="btn" type="button" onClick={onClose}>Start calculating</button>
             </div>
           )}
