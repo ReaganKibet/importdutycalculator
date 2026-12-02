@@ -29,13 +29,13 @@ select:disabled { opacity: .5; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
 .seg button { font: 500 14px var(--sans); border: 0; background: var(--surface); color: var(--soft); padding: 12px 8px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line-strong); }
-.seg button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--gold-fill); color: var(--gold-ink); font-weight: 600; }
 
 /* Assessment slip */
-.slip { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 88px); }
+.slip { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); position: sticky; top: calc(env(safe-area-inset-top, 0px) + 88px); }
 @media (max-width: 880px) { .slip { position: static; } }
 .slip-head { padding: 22px 24px 18px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); position: relative; }
-.slip-head .stamp { position: absolute; right: 20px; top: 18px; font-size: 34px; color: var(--gold); opacity: .9; }
+.slip-head .stamp { position: absolute; right: 20px; top: 18px; font-size: 34px; color: var(--gold-fill); opacity: .9; }
 .veh { font: 500 28px/1.1 var(--serif); margin: 0; padding-right: 48px; text-wrap: balance; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 400 11.5px/1 var(--mono); padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--soft); }
@@ -81,3 +81,13 @@ select:disabled { opacity: .5; }
 .page-calc .ready-list { margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 6px; width: 100%;
   font-size: 13.5px; color: var(--soft); }
 .page-calc .ready-list li::before { content: "◆"; color: var(--gold); font-size: 8px; margin-right: 10px; vertical-align: 2px; }
+
+/* After a guest's free check */
+.page-calc .guest-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 28px;
+  padding: 20px 24px; border-radius: 12px; border: 1px solid var(--gold-fill); background: var(--gold-wash); }
+.page-calc .guest-banner div { display: grid; gap: 4px; max-width: 62ch; }
+.page-calc .guest-banner span { color: var(--soft); font-size: 14.5px; }
+/* Wilphil's services under an estimate */
+.page-calc .next-steps { display: grid; gap: 12px; padding-bottom: 48px; }
+.page-calc .next-steps h2 { font-size: clamp(26px, 3.4vw, 34px); }
+@media (min-width: 900px) { .page-calc .next-steps .services.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -75,7 +75,7 @@ export function AssessmentSlip({ row, result: x, yom, mom, importType, shareUrl 
         </div>
         <div className="report-teaser">
           <span><strong>Full landed-cost report</strong> with freight, clearing, port and registration.</span>
-          <Link className="tag" to="/#report">Coming soon</Link>
+          <Link className="tag" to="/#plans">Coming soon</Link>
         </div>
       </div>
       <div className="foot">

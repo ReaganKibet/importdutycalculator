@@ -17,7 +17,7 @@ export function UsageBadge() {
     <span className={`usage${usage.remaining === 0 ? " out" : ""}`}>
       <span className="dots" aria-hidden="true">{dots}</span>
       {usage.remaining === 0
-        ? <>No free calculations left today · resets {fmtDate(nextReset().toISOString())} · <Link to="/account#plans">Upgrade</Link></>
+        ? <>No free calculations left today · resets {fmtDate(nextReset().toISOString())} · <Link to="/dashboard#plans">Upgrade</Link></>
         : <>{usage.remaining} free calculation{usage.remaining === 1 ? "" : "s"} left today</>}
     </span>
   );

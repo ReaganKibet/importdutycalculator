@@ -5,7 +5,10 @@ export const SITE = {
   whatsapp: "254724577131",
   whatsappDisplay: "+254 724 577 131",
   email: "info@importsbywilphil.com",
-  stockUrl: "https://importsbywilphil.netlify.app",
+  /** Wilphil's main website. */
+  website: "https://importsbywilphil.co.ke",
+  websiteDisplay: "importsbywilphil.co.ke",
+  stockUrl: "https://importsbywilphil.co.ke",
   crspUrl: "https://www.kra.go.ke/images/publications/New-CRSP---July-2025.xlsx",
   reportPrice: "KES 299",
 };
@@ -21,3 +24,26 @@ export const PLANS: Plan[] = [
 
 export const whatsappLink = (text?: string) =>
   `https://wa.me/${SITE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+
+/** What Wilphil does after the duty: shown on the landing page, the estimate and the dashboard. */
+export interface Service { id: string; title: string; body: string; cta: string; message: (car?: string) => string }
+export const SERVICES: Service[] = [
+  {
+    id: "port", title: "Clearing and port charges",
+    body: "KPA port fees, shipping line charges, clearing agent and KEBS inspection, quoted for your car before it lands.",
+    cta: "Get a port and clearing quote",
+    message: (car) => `Hi Wilphil, please quote the clearing and port charges${car ? ` for ${car}` : ""} at Mombasa.`,
+  },
+  {
+    id: "clear", title: "Customs clearance",
+    body: "Already bought the car? We lodge the entry, pay KRA, clear it at Mombasa and handle NTSA registration and plates.",
+    cta: "Ask us to clear my car",
+    message: (car) => `Hi Wilphil, I'd like you to clear ${car ?? "my car"} at the port. Can we talk about the process and the cost?`,
+  },
+  {
+    id: "import", title: "Import a specific car",
+    body: "Tell us the make, model, year and budget. We find it at auction in Japan, the UK or Singapore, check it, ship it and deliver it road-ready.",
+    cta: "Import this car with Wilphil",
+    message: (car) => `Hi Wilphil, I'd like to import ${car ?? "a car"}. Can you find one and quote the full landed cost?`,
+  },
+];

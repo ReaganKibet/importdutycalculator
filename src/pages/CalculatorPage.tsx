@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ImportType, Result, VehicleType } from "../lib/engine";
 import { calculateOnServer, type CalcInput, type PricedVehicle } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { LimitModal } from "../components/LimitModal";
 import { UsageBadge } from "../components/UsageBadge";
 import { useData, uniq, type Row } from "../lib/data";
-import { MONTHS, titleCase } from "../lib/format";
+import { MONTHS, kes, titleCase } from "../lib/format";
 import { AssessmentSlip } from "../components/AssessmentSlip";
 import { RatesTable } from "../components/RatesTable";
 import { MobileTotalBar } from "../components/MobileTotalBar";
+import { ServiceCards } from "../components/ServiceCards";
+import { FREE_DAILY_LIMIT, type LimitReason } from "../lib/quota";
 import "../styles/calculator.css";
 
 const THIS_YEAR = new Date().getFullYear();
@@ -77,25 +79,32 @@ export function CalculatorPage() {
   const [calc, setCalc] = useState<{ key: string; vehicle: PricedVehicle; result: Result } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [limitOpen, setLimitOpen] = useState(false);
+  const [limit, setLimit] = useState<LimitReason | null>(null);
+  const [guestCheck, setGuestCheck] = useState(false);
   const fresh = !!calc && calc.key === inputKey;
-  const needsAccount = auth.enabled && !auth.session;
+  const isGuest = auth.enabled && !auth.session;
+  // A visitor gets one free check on this device; after that, an account.
+  const needsAccount = isGuest && !!(auth.guest?.used || auth.guest?.hasAccount);
   const autoRun = useRef(params.get("run") === "1");
+  const back = () => encodeURIComponent(`/calculator?${shareUrl}&run=1`);
 
   const run = async () => {
     if (!input || busy) return;
-    if (needsAccount) { navigate(`/signup?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`); return; }
+    if (needsAccount) { navigate(auth.guest?.hasAccount ? `/login?next=${back()}` : `/signup?next=${back()}`); return; }
     setBusy(true); setError("");
     const res = await calculateOnServer(input, auth.session?.access_token ?? null);
     setBusy(false);
     if (res.ok) {
       setCalc({ key: JSON.stringify(input), vehicle: res.vehicle, result: res.result });
       if (res.usage) auth.setUsage(res.usage);
+      if (res.guest) { auth.setGuest(res.guest); setGuestCheck(true); }
       return;
     }
     if (res.usage) auth.setUsage(res.usage);
-    if (res.error === "LIMIT_REACHED") setLimitOpen(true);
-    else if (res.error === "SIGN_IN") { await auth.signOut(); navigate(`/login?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`); }
+    if (res.guest) auth.setGuest(res.guest);
+    if (res.error === "LIMIT_REACHED") setLimit(res.reason === "DEVICE" ? "DEVICE" : "ACCOUNT");
+    else if (res.error === "SIGN_IN" && res.reason === "EXPIRED") { await auth.signOut(); navigate(`/login?next=${back()}`); }
+    else if (res.error === "SIGN_IN") setError(res.message);
     else setError(res.message);
   };
 
@@ -236,13 +245,20 @@ export function CalculatorPage() {
                     {[variant.engine !== "Not listed" && variant.engine, variant.fuel, variant.code, `Made ${mom ? MONTHS[+mom - 1] + " " : ""}${effYom}`, importType === "local" ? "Registered in Kenya" : "Direct import"]
                       .filter(Boolean).map((t) => <span className="chip" key={String(t)}>{t}</span>)}
                   </div>
-                  <button className="btn calc-btn" type="button" onClick={() => void run()} disabled={busy || (!auth.enabled && busy)}>
-                    {busy ? <><span className="spinner" aria-hidden="true" />Calculating…</> : needsAccount ? <>Create a free account to calculate <span className="arrow">→</span></> : <>Calculate duty <span className="arrow">→</span></>}
+                  <button className="btn calc-btn" type="button" onClick={() => void run()} disabled={busy}>
+                    {busy ? <><span className="spinner" aria-hidden="true" />Calculating…</>
+                      : needsAccount ? (auth.guest?.hasAccount ? <>Sign in to calculate <span className="arrow">→</span></> : <>Create a free account to calculate <span className="arrow">→</span></>)
+                      : isGuest ? <>Check for free <span className="arrow">→</span></>
+                      : <>Calculate duty <span className="arrow">→</span></>}
                   </button>
                   {error && <p className="form-error" role="alert">{error}</p>}
                   {needsAccount
-                    ? <p className="hint">2 free calculations every day. Already have an account? <a href={`/login?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`} onClick={(e) => { e.preventDefault(); navigate(`/login?next=${encodeURIComponent(`/calculator?${shareUrl}&run=1`)}`); }}>Sign in</a></p>
-                    : <UsageBadge />}
+                    ? <p className="hint">{auth.guest?.hasAccount
+                        ? <>This phone or computer already has an account. New here? <Link to={`/signup?next=${back()}`}>Create one</Link></>
+                        : <>You've used your free check. A free account gives you {FREE_DAILY_LIMIT} checks a day, saved to your dashboard. Already have one? <Link to={`/login?next=${back()}`}>Sign in</Link></>}</p>
+                    : isGuest
+                      ? <p className="hint">Your first check is free. No account, no M-Pesa. Have an account? <Link to={`/login?next=${back()}`}>Sign in</Link></p>
+                      : <UsageBadge />}
                   <ul className="ready-list">
                     <li>Customs value from KRA's CRSP and depreciation</li>
                     <li>Import duty, excise duty and VAT</li>
@@ -252,11 +268,28 @@ export function CalculatorPage() {
               )}
           </section>
         </div>
+
+        {fresh && isGuest && guestCheck && (
+          <div className="guest-banner" role="status">
+            <div>
+              <strong>That was your free check.</strong>
+              <span>Create a free account to save this estimate to your dashboard and get {FREE_DAILY_LIMIT} free checks every day.</span>
+            </div>
+            <Link className="btn" to={`/signup?next=${encodeURIComponent("/dashboard")}`}>Create free account <span className="arrow">→</span></Link>
+          </div>
+        )}
+        {fresh && (
+          <section className="next-steps" aria-labelledby="nextTitle">
+            <span className="eyebrow">Next for this car</span>
+            <h2 id="nextTitle">Port charges, clearance or the car itself? Ask Wilphil.</h2>
+            <ServiceCards compact car={`a ${effYom} ${titleCase(`${calc!.vehicle.make} ${calc!.vehicle.model}`)} (KRA duty ${kes(calc!.result.total)})`} />
+          </section>
+        )}
       </div>
 
       <RatesTable />
       {result && <MobileTotalBar total={result.total} target={slipRef} />}
-      <LimitModal open={limitOpen} onClose={() => setLimitOpen(false)} />
+      <LimitModal open={!!limit} reason={limit ?? "ACCOUNT"} onClose={() => setLimit(null)} />
     </main>
   );
 }

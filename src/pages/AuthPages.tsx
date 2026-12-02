@@ -7,7 +7,7 @@ import { ShieldMark } from "../components/ShieldMark";
 import "../styles/auth.css";
 
 /** Only follow `next` to a page on this site. */
-export function safeNext(next: string | null, fallback = "/calculator"): string {
+export function safeNext(next: string | null, fallback = "/dashboard"): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
 }
 
@@ -29,10 +29,11 @@ function AuthShell({ title, lede, children }: { title: string; lede: ReactNode; 
           <p className="eyebrow">Imports by Wilphil · Duty Calculator</p>
           <h2>Know the duty <em>before</em> you buy the car.</h2>
           <ul>
-            <li><b>{FREE_DAILY_LIMIT} free calculations</b> every day</li>
+            <li><b>{FREE_DAILY_LIMIT} free checks</b> every day</li>
+            <li>Your own dashboard: every car you check, saved</li>
             <li>Every car, motorcycle and tractor on KRA's CRSP list</li>
             <li>All 5 KRA taxes, line by line</li>
-            <li>Your estimates saved to your account</li>
+            <li>Port charges, clearance and imports from the Wilphil team</li>
           </ul>
         </aside>
         <section className="auth-card">
@@ -93,7 +94,7 @@ export function SignUpPage() {
   );
 
   return (
-    <AuthShell title="Create your free account" lede={<>Get {FREE_DAILY_LIMIT} free duty calculations every day. No card, no M-Pesa needed.</>}>
+    <AuthShell title="Create your free account" lede={<>Get {FREE_DAILY_LIMIT} free duty checks every day, saved to your dashboard. No card, no M-Pesa needed.</>}>
       <GoogleButton next={next} />
       <form className="auth-form" onSubmit={submit} noValidate>
         <label htmlFor="su-name">Full name<input id="su-name" autoComplete="name" value={form.name} onChange={set("name")} required /></label>
@@ -130,7 +131,7 @@ export function SignInPage() {
     if (error) setError(friendly(error.message)); else navigate(next, { replace: true });
   };
   return (
-    <AuthShell title="Welcome back" lede="Sign in to calculate and see your saved estimates.">
+    <AuthShell title="Welcome back" lede="Sign in to calculate and open your dashboard.">
       <GoogleButton next={next} />
       <form className="auth-form" onSubmit={submit}>
         <label htmlFor="si-email">Email<input id="si-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
@@ -181,7 +182,7 @@ export function ResetPasswordPage() {
     e.preventDefault(); setError("");
     if (password.length < 8) return setError("Use a password of at least 8 characters.");
     const { error } = await supabase!.auth.updateUser({ password });
-    if (error) setError(friendly(error.message)); else navigate("/account", { replace: true });
+    if (error) setError(friendly(error.message)); else navigate("/dashboard", { replace: true });
   };
   if (!session) return (
     <AuthShell title="Set a new password" lede={ready && waited ? "This reset link has expired or was already used." : "Checking your reset link…"}>

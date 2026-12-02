@@ -1,8 +1,9 @@
-// Who is signed in, their profile, plan and today's free calculations.
+// Who is signed in, their profile, plan and today's free calculations, or a visitor's free check.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, ACCOUNTS_ON } from "./supabase";
-import { FREE_DAILY_LIMIT, nairobiDay, type Usage } from "./quota";
+import type { GuestState, Usage } from "./quota";
+import { fetchStatus } from "./api";
 
 export interface Profile { full_name: string; phone: string }
 
@@ -13,55 +14,53 @@ interface AuthState {
   profile: Profile | null;
   usage: Usage | null;
   setUsage: (u: Usage | null) => void;
+  /** For visitors without an account: whether this device has used its free check. */
+  guest: GuestState | null;
+  setGuest: (g: GuestState | null) => void;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthState | null>(null);
 
-async function fetchUsage(userId: string): Promise<Usage> {
-  const now = new Date().toISOString();
-  const [u, s] = await Promise.all([
-    supabase!.from("daily_usage").select("keys").eq("user_id", userId).eq("day", nairobiDay()).maybeSingle(),
-    supabase!.from("subscriptions").select("plan, expires_at").eq("user_id", userId).lte("starts_at", now)
-      .or(`expires_at.is.null,expires_at.gt.${now}`).order("expires_at", { ascending: false, nullsFirst: true }).limit(1).maybeSingle(),
-  ]);
-  const used = (u.data?.keys as string[] | undefined)?.length ?? 0;
-  const plan = s.data as { plan: string; expires_at: string | null } | null;
-  return {
-    used, limit: FREE_DAILY_LIMIT,
-    remaining: plan ? null : Math.max(0, FREE_DAILY_LIMIT - used),
-    plan: plan?.plan ?? "FREE", planExpiresAt: plan?.expires_at ?? null,
-  };
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!ACCOUNTS_ON);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [guest, setGuest] = useState<GuestState | null>(null);
 
   const load = useCallback(async (s: Session | null) => {
     setSession(s);
-    if (!s || !supabase) { setProfile(null); setUsage(null); return; }
-    const [p, u] = await Promise.all([
+    if (!supabase) return;
+    if (!s) {
+      setProfile(null); setUsage(null);
+      const st = await fetchStatus(null);
+      setGuest(st?.guest ?? null);
+      return;
+    }
+    const [p, st] = await Promise.all([
       supabase.from("profiles").select("full_name, phone").eq("id", s.user.id).maybeSingle(),
-      fetchUsage(s.user.id).catch(() => null),
+      fetchStatus(s.access_token),
     ]);
     setProfile((p.data as Profile | null) ?? { full_name: (s.user.user_metadata?.full_name as string) ?? "", phone: "" });
-    setUsage(u);
+    setUsage(st?.usage ?? null);
+    setGuest(st?.guest ?? null);
   }, []);
 
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => load(data.session).finally(() => setReady(true)));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => { void load(s); });
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setTimeout(() => void load(s), 0); }); // outside the callback, as Supabase advises
     return () => data.subscription.unsubscribe();
   }, [load]);
 
   const value: AuthState = {
-    enabled: ACCOUNTS_ON, ready, session, profile, usage, setUsage,
-    refresh: async () => { if (session) setUsage(await fetchUsage(session.user.id).catch(() => usage)); },
+    enabled: ACCOUNTS_ON, ready, session, profile, usage, setUsage, guest, setGuest,
+    refresh: async () => {
+      const st = await fetchStatus(session?.access_token ?? null);
+      if (st) { setUsage(st.usage); setGuest(st.guest); }
+    },
     signOut: async () => { await supabase?.auth.signOut(); await load(null); },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
