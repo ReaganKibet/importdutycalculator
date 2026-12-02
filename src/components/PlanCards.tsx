@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { mpesaAvailable } from "../lib/pay";
 import { LIFETIME, PLANS, whatsappLink, type Plan } from "../lib/site";
@@ -8,19 +8,37 @@ import { PayModal } from "./PayModal";
 const ask = (p: Plan, email: string) =>
   whatsappLink(`Hi Wilphil, I'd like the ${p.name} pass (KES ${p.price.toLocaleString("en-KE")}) for the duty calculator.${email ? ` My account email is ${email}.` : ""}`);
 
-/** How "Get" works: the M-Pesa prompt when it's switched on (signing up first if needed), otherwise WhatsApp. */
-function useBuy() {
+const ALL_PLANS = [...PLANS, LIFETIME];
+export const planById = (id: string | null | undefined) => ALL_PLANS.find((p) => p.id === (id ?? "").toUpperCase()) ?? null;
+
+/** Where to send someone who isn't signed in yet: back to the dashboard with the M-Pesa box open for this pass. */
+export const buyAfterSignup = (p: Plan) => `/signup?next=${encodeURIComponent(`/dashboard?buy=${p.id.toLowerCase()}#plans`)}`;
+
+/**
+ * How "Get" works everywhere: signed in → the M-Pesa box opens right here and asks for the phone number;
+ * not signed in → sign up first, then the box opens on the dashboard; M-Pesa switched off → WhatsApp.
+ * While we're still checking whether M-Pesa is on, the button waits for the answer instead of guessing.
+ */
+export function useBuy() {
   const { session, enabled } = useAuth();
-  const [mpesa, setMpesa] = useState(false);
+  const navigate = useNavigate();
+  const [mpesa, setMpesa] = useState<boolean | null>(null);
   const [paying, setPaying] = useState<Plan | null>(null);
   useEffect(() => { void mpesaAvailable().then(setMpesa); }, []);
   const email = session?.user.email ?? "";
-  const button = (p: Plan, className: string, label: string) => {
-    if (mpesa && enabled && session) return <button type="button" className={className} onClick={() => setPaying(p)}>{label}</button>;
-    if (mpesa && enabled) return <Link className={className} to={`/signup?next=${encodeURIComponent("/dashboard#plans")}`}>{label}</Link>;
-    return <a className={className} target="_blank" rel="noopener" href={ask(p, email)}>{label}</a>;
+
+  const go = (on: boolean, p: Plan) => {
+    if (on && enabled && session) { setPaying(p); return; }
+    if (on && enabled) { navigate(buyAfterSignup(p)); return; }
+    window.open(ask(p, email), "_blank", "noopener");
   };
-  return { mpesa, button, modal: <PayModal plan={paying} onClose={() => setPaying(null)} /> };
+  // Synchronous when we already know, so the WhatsApp tab isn't blocked as a pop-up
+  const buy = (p: Plan) => { if (mpesa !== null) go(mpesa, p); else void mpesaAvailable().then((on) => go(on, p)); };
+
+  const button = (p: Plan, className: string, label: string) => (
+    <button type="button" className={className} onClick={() => buy(p)}>{label}</button>
+  );
+  return { mpesa: !!mpesa, buy, button, modal: <PayModal plan={paying} onClose={() => setPaying(null)} /> };
 }
 
 /** Paid passes. */
