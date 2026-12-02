@@ -219,7 +219,7 @@ function DashboardPreview() {
   const { enabled } = useAuth();
   if (!enabled) return null;
   const cars: [string, string, number][] = [
-    ["Toyota Harrier Progress", "2019 · 1996cc · Petrol", 1164642],
+    ["Toyota Harrier Progress", "2019 · 1996cc · Petrol", 1019062],
     ["Mazda CX-5", "2020 · 2188cc · Diesel", 1489210],
     ["Subaru Forester", "2019 · 1995cc · Petrol", 983400],
   ];

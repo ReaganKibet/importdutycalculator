@@ -15,7 +15,8 @@ export function AssessmentSlip({ row, result: x, yom, mom, importType, shareUrl 
   const reviewed = x.source === "review";
   const direct = importType === "direct";
   const yrs = x.ageMonths / 12;
-  const ageTxt = Number.isInteger(yrs) ? `${yrs} yr` : `${Math.floor(yrs)} yr ${x.ageMonths % 12} mo`;
+  const ageTxt = !mom ? `${Math.ceil(yrs)} yrs, counting ${yom} as year 1,`
+    : Number.isInteger(yrs) ? `${yrs} yr` : `${Math.floor(yrs)} yr ${x.ageMonths % 12} mo`;
   const name = `${row.make} ${row.model}`;
   const made = `${mom ? MONTHS[mom - 1] + " " : ""}${yom}`;
 
