@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { nextReset } from "../lib/quota";
-import { PLANS } from "../lib/site";
+import { ALL_PLANS as PLANS } from "../lib/site";
 
 export const planName = (id: string) => PLANS.find((p) => p.id === id)?.name ?? id;
 export const fmtDate = (iso: string) => new Date(iso).toLocaleString("en-KE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });

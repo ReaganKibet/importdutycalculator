@@ -174,7 +174,8 @@ section.band { background: var(--band); border-block: 1px solid var(--line); }
 .plan .flag { position: absolute; top: -11px; left: 18px; font: 600 10px var(--mono); letter-spacing: .12em; text-transform: uppercase;
   background: var(--gold-fill); color: var(--gold-ink); padding: 5px 8px; border-radius: 4px; }
 .plan .btn { align-self: end; }
-.plans-note { margin: 28px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+.plan .pitch { margin: 0; color: var(--soft); font-size: 14px; }
+.plans-note { margin: 18px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
 
 /* Services */
 .services-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }

@@ -28,7 +28,7 @@ create trigger on_auth_user_created after insert on auth.users
 create table if not exists public.subscriptions (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
-  plan text not null,                 -- DAY, MONTH or YEAR (see src/lib/site.ts)
+  plan text not null,                 -- DAY, MONTH, YEAR or LIFETIME (see src/lib/site.ts)
   starts_at timestamptz not null default now(),
   expires_at timestamptz,             -- null = never expires
   amount_kes integer,

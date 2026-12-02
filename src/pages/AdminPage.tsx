@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { kes, num, titleCase } from "../lib/format";
-import { PLANS } from "../lib/site";
+import { ALL_PLANS as PLANS } from "../lib/site";
 import "../styles/admin.css";
 
 interface Overview {

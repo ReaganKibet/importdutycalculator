@@ -2,7 +2,7 @@
 //   GET  ?days=30 → numbers for the admin page: users, checks, the cars people check, revenue, recent activity.
 //   POST {email, plan, amount, receipt} → switches on a pass for that account (until M-Pesa does it by itself).
 // Admins are the signed-in accounts whose email is in the ADMIN_EMAILS environment variable (comma separated).
-import { PLANS } from "../lib/site";
+import { ALL_PLANS as PLANS } from "../lib/site";
 
 export interface AdminStore {
   /** The signed-in account's email for a valid access token, or null. */

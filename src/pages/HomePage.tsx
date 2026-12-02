@@ -9,6 +9,7 @@ import { kes, num, titleCase } from "../lib/format";
 import { PLANS, SITE, whatsappLink } from "../lib/site";
 import { ShieldMark } from "../components/ShieldMark";
 import { ServiceCards } from "../components/ServiceCards";
+import { LifetimeLine } from "../components/PlanCards";
 import "../styles/home.css";
 
 const THIS_YEAR = new Date().getFullYear();
@@ -290,8 +291,8 @@ function Plans() {
       <div className="inner">
         <div className="sec-head center">
           <span className="eyebrow">Plans</span>
-          <h2 id="plansTitle">Start free. Pay only when you need more.</h2>
-          <p>Most buyers check two or three cars, and that's free every day. Comparing a whole auction list? A pass removes the limit. Paid by M-Pesa.</p>
+          <h2 id="plansTitle">Start free. Go unlimited from <em>KES 200</em>.</h2>
+          <p>A wrong guess on duty can cost you hundreds of thousands. For less than a tank of fuel, check every car on your shortlist, as often as you like. Paid by M-Pesa.</p>
         </div>
         <div className="price-grid">
           <div className="plan">
@@ -306,15 +307,18 @@ function Plans() {
             <Link className="btn ghost" to={enabled && !session ? "/signup" : "/calculator"}>{enabled && !session ? "Create free account" : "Check for free"}</Link>
           </div>
           {PLANS.map((p) => (
-            <div className={`plan${p.popular ? " featured" : ""}`} key={p.id}>
-              {p.popular && <span className="flag">Most popular</span>}
+            <div className={`plan${p.popular ? " featured" : ""}${p.badge === "Best value" ? " value" : ""}`} key={p.id}>
+              {p.badge && <span className="flag">{p.badge}</span>}
               <h3>{p.name}</h3>
-              <div className="price"><small>KES</small>{p.price.toLocaleString("en-KE")}</div>
-              <ul><li>Unlimited checks for {p.period}</li><li>{p.bestFor}</li><li>Pay by M-Pesa</li></ul>
+              <div className="price"><small>KES</small>{p.price.toLocaleString("en-KE")}<span className="per">/ {p.period}</span></div>
+              {p.save && <p className="save">{p.save}</p>}
+              <p className="pitch">{p.pitch}</p>
+              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>Pay by M-Pesa, on in minutes</li></ul>
               <Link className={`btn${p.popular ? "" : " ghost"}`} to={enabled ? (session ? "/dashboard#plans" : `/signup?next=${encodeURIComponent("/dashboard#plans")}`) : "/calculator"}>Get {p.name}</Link>
             </div>
           ))}
         </div>
+        <LifetimeLine />
         <p className="plans-note">Coming soon: a full landed-cost report ({SITE.reportPrice}) with freight, port, clearing, KEBS and registration. <a href={whatsappLink("Hi Wilphil, please let me know when the landed-cost report is available.")} target="_blank" rel="noopener">Tell me when it's ready</a></p>
       </div>
     </section>

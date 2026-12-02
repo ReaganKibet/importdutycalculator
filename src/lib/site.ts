@@ -13,15 +13,39 @@ export const SITE = {
   reportPrice: "KES 299",
 };
 
-export interface Plan { id: string; name: string; price: number; period: string; days: number | null; bestFor: string; popular?: boolean }
+export interface Plan {
+  id: string; name: string; price: number; period: string; days: number | null; bestFor: string;
+  /** One line of sales copy under the price. */
+  pitch: string;
+  /** "Most popular" or "Best value". */
+  badge?: string;
+  /** How much this pass saves, shown as a highlight. */
+  save?: string;
+  popular?: boolean;
+}
 
-/** Paid plans shown when the free calculations run out. Prices in KES. */
+const perDay = (price: number, days: number) => Math.ceil(price / days);
+
+/** The three passes on sale. Prices in KES. */
 export const PLANS: Plan[] = [
-  { id: "DAY", name: "Day Pass", price: 200, period: "24 hours", days: 1, bestFor: "Checking a few cars today" },
-  { id: "MONTH", name: "Monthly", price: 500, period: "30 days", days: 30, bestFor: "Shopping for your next car", popular: true },
-  { id: "YEAR", name: "Yearly", price: 2000, period: "a year", days: 365, bestFor: "Dealers, agents and regular importers" },
-]
+  { id: "DAY", name: "Day Pass", price: 200, period: "24 hours", days: 1, bestFor: "Auction day, or a quick shortlist",
+    pitch: "Unlimited checks for 24 hours. Run every car on the auction list before you bid." },
+  { id: "MONTH", name: "Monthly", price: 350, period: "30 days", days: 30, bestFor: "Shopping for your next car", popular: true, badge: "Most popular",
+    pitch: `Unlimited checks for 30 days, under KES ${perDay(350, 30)} a day. Time to shortlist, compare and buy without the meter running.`,
+    save: `Save KES ${(200 * 30 - 350).toLocaleString("en-KE")} vs daily passes` },
+  { id: "YEAR", name: "Yearly", price: 2000, period: "a year", days: 365, bestFor: "Dealers, agents and regular importers", badge: "Best value",
+    pitch: `Unlimited checks all year, about KES ${perDay(2000, 365)} a day. Quote every customer's car in seconds.`,
+    save: `Save ${Math.round((1 - 2000 / (350 * 12)) * 100)}% vs monthly: KES ${(350 * 12 - 2000).toLocaleString("en-KE")}` },
+];
 
+/** Not a card: offered in one line under the passes. */
+export const LIFETIME: Plan = {
+  id: "LIFETIME", name: "Lifetime", price: 4999, period: "life", days: null, bestFor: "Pay once, never again",
+  pitch: "Pay once and check every car, forever.",
+};
+
+/** Every pass the admin can switch on. */
+export const ALL_PLANS: Plan[] = [...PLANS, LIFETIME];
 export const whatsappLink = (text?: string) =>
   `https://wa.me/${SITE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 

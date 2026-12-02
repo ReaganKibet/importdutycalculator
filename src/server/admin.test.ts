@@ -37,7 +37,7 @@ describe("admin endpoint", () => {
     const { s, granted } = store();
     const r = await handleAdmin(req("owner", { method: "POST", body: JSON.stringify({ email: "buyer@example.com", plan: "MONTH", receipt: "SKL4XY12AB" }) }), s, admins);
     expect(r.status).toBe(200);
-    expect(granted).toEqual([{ email: "buyer@example.com", plan: "MONTH", days: 30, amount: 500, receipt: "SKL4XY12AB" }]);
+    expect(granted).toEqual([{ email: "buyer@example.com", plan: "MONTH", days: 30, amount: 350, receipt: "SKL4XY12AB" }]);
   });
 
   it("rejects an unknown plan or account", async () => {
