@@ -12,6 +12,15 @@
   status = 200
   force = true
 
+# The official address is importdutycalculator.importsbywilphil.co.ke: the old netlify.app address sends
+# people (and Google) there, keeping the page they asked for. /api stays reachable on both (rule above),
+# so M-Pesa replies for payments started on the old address still arrive.
+[[redirects]]
+  from = "https://importdutycalculator.netlify.app/*"
+  to = "https://importdutycalculator.importsbywilphil.co.ke/:splat"
+  status = 301
+  force = true
+
 # The single-page app: every other path serves index.html.
 [[redirects]]
   from = "/*"
