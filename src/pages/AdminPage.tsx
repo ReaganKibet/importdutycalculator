@@ -3,7 +3,20 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { kes, num, titleCase } from "../lib/format";
 import { ALL_PLANS as PLANS } from "../lib/site";
+import { setTrackingOff, trackingOff } from "../lib/track";
 import "../styles/admin.css";
+
+interface Traffic {
+  totals: { views: number; visitors: number; visits: number; new_visitors: number; views_today: number; visitors_today: number; online: number;
+    checkers: number; calc_visitors: number; whatsapp: number; calls: number; wilphil: number; signups: number; pay_started: number; payers: number };
+  daily: { day: string; visitors: number; views: number; checkers: number }[];
+  pages: { path: string; views: number; visitors: number }[];
+  sources: { source: string; visits: number; visitors: number }[];
+  devices: { device: string; visitors: number }[];
+  systems: { os: string; visitors: number }[];
+  places: { city: string; country: string | null; visitors: number }[];
+  hours: { hour: number; visitors: number }[];
+}
 
 interface Overview {
   days: number;
@@ -14,6 +27,8 @@ interface Overview {
   recent_users: { id: string; email: string; created_at: string; last_sign_in_at: string | null; full_name: string | null; phone: string | null; checks: number; plan: string | null }[];
   recent_checks: { created_at: string; total: number; make: string; model: string; yom: number; email: string | null; phone: string | null }[];
   payments: { created_at: string; plan: string; amount_kes: number | null; mpesa_receipt: string | null; expires_at: string | null; email: string }[];
+  /** null until 005_visits.sql has been run in Supabase. */
+  traffic: Traffic | null;
 }
 
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString("en-KE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }) : "–";
@@ -52,13 +67,16 @@ export function AdminPage() {
       <div className="inner admin-head">
         <div>
           <span className="eyebrow">Admin</span>
-          <h1>How the calculator is doing</h1>
+          <h1>How the site is doing</h1>
         </div>
         <div className="seg-days" role="group" aria-label="Period">
           {[7, 30, 90].map((d) => <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>{d} days</button>)}
         </div>
       </div>
 
+      <Visits traffic={data.traffic} days={data.days} />
+
+      <div className="inner section-head"><h2>Accounts, checks and sales</h2></div>
       <div className="inner kpis">
         <Kpi k="Revenue" v={kes(t.revenue_period)} s={`${kes(t.revenue)} all time`} gold />
         <Kpi k="Active passes" v={num(t.active_passes)} s="People with unlimited checks now" />
@@ -71,7 +89,7 @@ export function AdminPage() {
       <div className="inner">
         <section className="admin-card">
           <div className="row-head"><h2>Checks and sign-ups per day</h2><span className="legend"><i className="c" /> Checks <i className="s" /> Sign-ups</span></div>
-          <Chart daily={data.daily} />
+          <Chart days={data.daily.map((d) => ({ day: d.day, bar: d.checks, dot: d.signups }))} labels={["checks", "sign-ups"]} />
         </section>
       </div>
 
@@ -133,19 +151,135 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
   );
 }
 
-/** Bars for checks with a line of dots for sign-ups. */
-function Chart({ daily }: { daily: Overview["daily"] }) {
-  const max = useMemo(() => Math.max(1, ...daily.map((d) => Math.max(d.checks, d.signups))), [daily]);
+/** Bars per day, with a dot for a second number (sign-ups, or people who checked a car). */
+function Chart({ days, labels }: { days: { day: string; bar: number; dot: number }[]; labels: [string, string] }) {
+  const max = useMemo(() => Math.max(1, ...days.map((d) => Math.max(d.bar, d.dot))), [days]);
   return (
-    <div className="chart" role="img" aria-label={`Checks per day, highest ${max}`}>
-      {daily.map((d) => (
-        <div className="col" key={d.day} title={`${d.day}: ${d.checks} checks, ${d.signups} sign-ups`}>
-          <span className="bar" style={{ height: `${(d.checks / max) * 100}%` }} />
-          {d.signups > 0 && <span className="pt" style={{ bottom: `${(d.signups / max) * 100}%` }} />}
+    <div className="chart" role="img" aria-label={`${labels[0]} per day, highest ${max}`}>
+      {days.map((d) => (
+        <div className="col" key={d.day} title={`${d.day}: ${d.bar} ${labels[0]}, ${d.dot} ${labels[1]}`}>
+          <span className="bar" style={{ height: `${(d.bar / max) * 100}%` }} />
+          {d.dot > 0 && <span className="pt" style={{ bottom: `${(d.dot / max) * 100}%` }} />}
         </div>
       ))}
-      <div className="axis"><span>{daily[0]?.day.slice(5)}</span><span>max {max}</span><span>{daily[daily.length - 1]?.day.slice(5)}</span></div>
+      <div className="axis"><span>{days[0]?.day.slice(5)}</span><span>max {max}</span><span>{days[days.length - 1]?.day.slice(5)}</span></div>
     </div>
+  );
+}
+
+const share = (n: number, of: number) => (of > 0 ? `${Math.round((n / of) * 100)}%` : "–");
+const DEVICE_NAMES: Record<string, string> = { mobile: "Phones", tablet: "Tablets", desktop: "Computers" };
+const PAGE_NAMES: Record<string, string> = { "/": "Home", "/calculator": "Calculator", "/signup": "Create account", "/login": "Sign in",
+  "/dashboard": "Customer dashboard", "/forgot-password": "Forgot password", "/reset-password": "New password" };
+const hourName = (h: number) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+
+/** A ranked list with a gold bar behind each row, for sources, places and pages. */
+function Bars({ rows, empty }: { rows: { label: React.ReactNode; value: number; note?: string }[]; empty: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (rows.length === 0) return <p className="muted">{empty}</p>;
+  return (
+    <ul className="hbars">
+      {rows.map((r, i) => (
+        <li key={i}>
+          <span className="fill" style={{ width: `${(r.value / max) * 100}%` }} />
+          <span className="lbl">{r.label}</span>
+          <span className="val">{num(r.value)}{r.note && <small> {r.note}</small>}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The "Website visits" part of the page: who came, from where, and how many went on to check a car. */
+function Visits({ traffic, days }: { traffic: Traffic | null; days: number }) {
+  const [off, setOff] = useState(trackingOff);
+  const toggle = () => { setTrackingOff(!off); setOff(!off); };
+  const head = (
+    <div className="inner section-head">
+      <h2>Website visits</h2>
+      <label className="self-toggle"><input type="checkbox" checked={!off} onChange={toggle} /> Count my visits on this browser</label>
+    </div>
+  );
+  if (!traffic) {
+    return (<>{head}<div className="inner"><section className="admin-card">
+      <h2>Switch on the visit counter</h2>
+      <p className="muted">Run <b>supabase/migrations/005_visits.sql</b> in Supabase (SQL Editor &gt; New query &gt; paste &gt; Run). Visits start counting from that moment; there is nothing to set in Netlify.</p>
+    </section></div></>);
+  }
+  const t = traffic.totals;
+  const funnel = [
+    { label: "Visited the site", value: t.visitors },
+    { label: "Opened the calculator", value: t.calc_visitors },
+    { label: "Checked a car", value: t.checkers },
+    { label: "Created an account", value: t.signups },
+    { label: "Started an M-Pesa payment", value: t.pay_started },
+    { label: "Paid for a pass", value: t.payers },
+  ];
+  const deviceTotal = traffic.devices.reduce((a, d) => a + d.visitors, 0);
+  const busiest = traffic.hours.reduce((a, h) => (h.visitors > a.visitors ? h : a), { hour: 0, visitors: 0 });
+  const hourMax = Math.max(1, busiest.visitors);
+  return (
+    <>
+      {head}
+      <div className="inner kpis">
+        <Kpi k="Visitors" v={num(t.visitors)} s={`${num(t.visitors_today)} today · ${num(t.new_visitors)} new in ${days} days`} gold />
+        <Kpi k="Page views" v={num(t.views)} s={`${num(t.visits)} visits · ${t.visits ? (t.views / t.visits).toFixed(1) : "–"} pages a visit`} />
+        <Kpi k="Checked a car" v={num(t.checkers)} s="People who ran the calculator" />
+        <Kpi k="Visit to check" v={share(t.checkers, t.visitors)} s="Visitors who went on to check a car" />
+        <Kpi k="WhatsApp taps" v={num(t.whatsapp)} s={`${num(t.calls)} calls or emails · ${num(t.wilphil)} to Wilphil's site`} />
+        <Kpi k="On the site now" v={num(t.online)} s="Last 5 minutes" />
+      </div>
+
+      <div className="inner">
+        <section className="admin-card">
+          <div className="row-head"><h2>Visitors per day</h2><span className="legend"><i className="c" /> Visitors <i className="s" /> Checked a car</span></div>
+          <Chart days={traffic.daily.map((d) => ({ day: d.day, bar: d.visitors, dot: d.checkers }))} labels={["visitors", "checked a car"]} />
+        </section>
+      </div>
+
+      <div className="inner admin-grid">
+        <section className="admin-card">
+          <h2>From visit to sale</h2>
+          <p className="muted">Last {days} days. Each step as a share of everyone who visited.</p>
+          <Bars empty="No visits yet." rows={t.visitors ? funnel.map((f) => ({ label: f.label, value: f.value, note: share(f.value, t.visitors) })) : []} />
+        </section>
+        <section className="admin-card">
+          <h2>Where visitors come from</h2>
+          <p className="muted">The site or app that sent each visit. Tag your own links, e.g. <code>?utm_source=facebook</code>, to see your posts here.</p>
+          <Bars empty="No visits yet." rows={traffic.sources.map((r) => ({ label: r.source, value: r.visits, note: "visits" }))} />
+        </section>
+      </div>
+
+      <div className="inner admin-grid three">
+        <section className="admin-card">
+          <h2>Where they are</h2>
+          <Bars empty="No visits yet." rows={traffic.places.map((p) => ({ label: p.country && p.country !== "KE" ? `${p.city}, ${p.country}` : p.city, value: p.visitors }))} />
+        </section>
+        <section className="admin-card">
+          <h2>Phone or computer</h2>
+          <Bars empty="No visits yet." rows={traffic.devices.map((d) => ({ label: DEVICE_NAMES[d.device] ?? d.device, value: d.visitors, note: share(d.visitors, deviceTotal) }))} />
+          <p className="muted">{traffic.systems.map((o) => `${o.os} ${num(o.visitors)}`).join(" · ") || "–"}</p>
+        </section>
+        <section className="admin-card">
+          <h2>Pages they open</h2>
+          <Bars empty="No visits yet." rows={traffic.pages.map((p) => ({ label: PAGE_NAMES[p.path] ?? p.path, value: p.views, note: "views" }))} />
+        </section>
+      </div>
+
+      <div className="inner">
+        <section className="admin-card">
+          <div className="row-head"><h2>Busiest hours</h2><span className="muted">{busiest.visitors ? `Most visitors around ${hourName(busiest.hour)}, Nairobi time. A good time to post.` : "Nairobi time"}</span></div>
+          <div className="hours" role="img" aria-label="Visitors by hour of day">
+            {traffic.hours.map((h) => (
+              <div key={h.hour} className="hr" title={`${hourName(h.hour)}: ${h.visitors} visitors`}>
+                <span style={{ height: `${(h.visitors / hourMax) * 100}%` }} />
+                <small>{h.hour % 3 === 0 ? hourName(h.hour) : ""}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }
 

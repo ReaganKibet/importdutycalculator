@@ -1,5 +1,5 @@
 // /api/admin, for the site owner only.
-//   GET  ?days=30 → numbers for the admin page: users, checks, the cars people check, revenue, recent activity.
+//   GET  ?days=30 → numbers for the admin page: website visits, users, checks, the cars people check, revenue, recent activity.
 //   POST {email, plan, amount, receipt} → switches on a pass for that account (until M-Pesa does it by itself).
 // Admins are the signed-in accounts whose email is in the ADMIN_EMAILS environment variable (comma separated).
 import { ALL_PLANS as PLANS } from "../lib/site";
@@ -8,6 +8,8 @@ export interface AdminStore {
   /** The signed-in account's email for a valid access token, or null. */
   emailFor(token: string): Promise<string | null>;
   overview(days: number): Promise<unknown>;
+  /** Website visits for the period, or null when the visit counter isn't set up yet. */
+  traffic(days: number): Promise<unknown>;
   grantPass(email: string, plan: string, days: number | null, amount: number, receipt: string): Promise<{ ok: boolean; message?: string; expires_at?: string | null }>;
 }
 
@@ -27,7 +29,8 @@ export async function handleAdmin(request: Request, store: AdminStore | null, ad
 
   if (request.method === "GET") {
     const days = Math.min(365, Math.max(1, Number(new URL(request.url).searchParams.get("days")) || 30));
-    return json(200, { days, ...(await store.overview(days) as object) });
+    const [overview, traffic] = await Promise.all([store.overview(days), store.traffic(days).catch(() => null)]);
+    return json(200, { days, ...(overview as object), traffic: traffic ?? null });
   }
   if (request.method === "POST") {
     let b: { email?: unknown; plan?: unknown; amount?: unknown; receipt?: unknown };

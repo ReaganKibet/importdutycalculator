@@ -7,6 +7,7 @@ function store() {
   const s: AdminStore = {
     async emailFor(token) { return token === "owner" ? "Owner@Wilphil.com" : token === "someone" ? "someone@example.com" : null; },
     async overview(days) { return { totals: { users: 3 }, asked: days }; },
+    async traffic(days) { return { totals: { visitors: 12 }, asked: days }; },
     async grantPass(email, plan, days, amount, receipt) {
       if (email === "missing@example.com") return { ok: false, message: "No account uses that email." };
       granted.push({ email, plan, days, amount, receipt });
@@ -30,7 +31,7 @@ describe("admin endpoint", () => {
   it("returns the overview for the chosen period", async () => {
     const r = await handleAdmin(req("owner", {}, "?days=7"), store().s, admins);
     expect(r.status).toBe(200);
-    expect(await r.json()).toMatchObject({ days: 7, asked: 7, totals: { users: 3 } });
+    expect(await r.json()).toMatchObject({ days: 7, asked: 7, totals: { users: 3 }, traffic: { totals: { visitors: 12 } } });
   });
 
   it("switches on a pass, with the plan's length and price by default", async () => {

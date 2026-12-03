@@ -15,7 +15,7 @@ Built with React 18, TypeScript and Vite, with Supabase for accounts and a Netli
 
 ## Turning accounts on (one time)
 1. Create a free project at supabase.com. Region: closest to Kenya (for example Frankfurt or Mumbai).
-2. Supabase > SQL Editor > New query: paste `supabase/migrations/001_accounts.sql` and Run. Then do the same with `002_devices.sql`, `003_admin.sql` and `004_payments.sql`, in that order.
+2. Supabase > SQL Editor > New query: paste `supabase/migrations/001_accounts.sql` and Run. Then do the same with `002_devices.sql`, `003_admin.sql`, `004_payments.sql` and `005_visits.sql`, in that order.
 3. Supabase > Authentication > URL Configuration: Site URL = your live address (for example `https://wilphil-duty-calculator.netlify.app`). Add the same address with `/**` under Redirect URLs.
 4. Supabase > Project Settings > API: copy the Project URL, the `anon` public key and the `service_role` secret key.
 5. Netlify > Project configuration > Environment variables, add:
@@ -41,6 +41,10 @@ Optional: to skip email confirmation, turn off Supabase > Authentication > Provi
 4. Netlify: add the `MPESA_*` variables from `.env.example` (with a long random `MPESA_CALLBACK_SECRET`) and redeploy. Set `MPESA_TEST_AMOUNT=1` to try a real KES 1 payment, then remove it.
 Until these are set, "Get" opens WhatsApp as before.
 
+## Website visits
+
+The site counts its own visits: no Google Analytics, no cookies, no IP addresses. Each page view sends a small beacon to `/api/track` (`src/lib/track.ts` → `src/server/track.ts`), which stores the page, a hash of the browser's random id, where the visit came from, phone or computer, and the city Netlify sees, in the `site_events` table (`supabase/migrations/005_visits.sql`). Taps on WhatsApp, phone, email and Wilphil's main website are counted too. Bots and the `/admin` page are skipped. Untick "Count my visits on this browser" on `/admin` so your own browsing doesn't count. Add `?utm_source=facebook` (or tiktok, whatsapp…) to links you post to see each post's visits under "Where visitors come from".
+
 ## Giving someone a pass by hand
 Use **Switch on a pass** on `/admin` (email, pass, amount, M-Pesa code). A new pass starts when the current one ends.
 
@@ -55,7 +59,7 @@ npm run build      # production build in dist/
 
 ## Pages
 - `/`: landing page, light theme. "Check for free" with a quick pick, sample estimate, the free-to-paid steps, features with a dashboard preview, pricing, Wilphil's services (clearing and port charges, clearance, importing a specific car), KRA's taxes, FAQ.
-- `/admin`: for the emails in `ADMIN_EMAILS`. Revenue, active passes, accounts, checks per day, guest checks, the cars people check most, latest checks, payments, and a form to switch on a pass after an M-Pesa payment.
+- `/admin`: for the emails in `ADMIN_EMAILS`. Website visits (visitors, page views, people who checked a car, visit-to-sale funnel, where visitors come from, cities, phone vs computer, top pages, busiest hours, WhatsApp taps), then revenue, active passes, accounts, checks per day, guest checks, the cars people check most, latest checks, payments, and a form to switch on a pass after an M-Pesa payment.
 - `/dashboard`: after sign-in. Free checks left or the pass, your cars (latest estimate per car), searchable history with CSV download, Wilphil services, passes.
 - `/calculator`: the full calculator. The address bar always holds the current selection, so every estimate can be shared. Each estimate has "Import this car with Wilphil" (WhatsApp with the car and the duty filled in), copy link, and print or save as PDF. On phones a running total follows the form.
 

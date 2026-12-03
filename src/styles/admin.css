@@ -49,3 +49,27 @@
 .grant .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 480px) { .grant .pair { grid-template-columns: 1fr; } }
 .ok-msg { margin: 0; padding: 10px 12px; border-left: 2px solid var(--ok); background: #eef6f0; color: var(--ok); font-size: 14px; }
+
+/* Website visits */
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
+.section-head h2 { font-size: 28px; }
+.self-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.self-toggle input { accent-color: var(--gold); width: 16px; height: 16px; }
+.admin-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .admin-grid.three { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .admin-grid.three { grid-template-columns: 1fr; } }
+.admin-card code { font: 12px var(--mono); background: var(--band); padding: 1px 5px; border-radius: 4px; }
+
+.hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hbars li { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; overflow: hidden; font-size: 13.5px; }
+.hbars .fill { position: absolute; inset: 0 auto 0 0; background: var(--gold-wash-2); border-left: 2px solid var(--gold-fill); border-radius: 6px; }
+.hbars .lbl, .hbars .val { position: relative; min-width: 0; }
+.hbars .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbars .val { font: 500 13px var(--mono); white-space: nowrap; }
+.hbars .val small { color: var(--muted); font-size: 11.5px; }
+
+.hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 120px; align-items: end; padding-bottom: 18px; position: relative; }
+.hours .hr { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.hours .hr span { width: 100%; min-height: 1px; background: var(--gold-fill); border-radius: 3px 3px 0 0; }
+.hours .hr:hover span { background: var(--gold-fill-hi); }
+.hours .hr small { position: absolute; bottom: -18px; left: 0; font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; }

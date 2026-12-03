@@ -7,6 +7,7 @@ import { CalculatorPage } from "./pages/CalculatorPage";
 import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage } from "./pages/AuthPages";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AdminPage } from "./pages/AdminPage";
+import { useVisitCounter } from "./lib/track";
 
 /** Scroll to the top on a new page, or to the section named in the hash. */
 function ScrollManager() {
@@ -43,6 +44,7 @@ function NotFound() {
 
 export default function App() {
   const { pathname } = useLocation();
+  useVisitCounter();
   const page = pathname === "/" ? "home" : pathname.startsWith("/calculator") ? "calc" : "other";
   useEffect(() => {
     const titles: Record<string, string> = {
