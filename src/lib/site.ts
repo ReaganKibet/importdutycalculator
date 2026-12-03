@@ -4,7 +4,7 @@ export const SITE = {
   product: "Duty Calculator",
   whatsapp: "254724577131",
   whatsappDisplay: "+254 724 577 131",
-  email: "info@importsbywilphil.com",
+  email: "info@importsbywilphil.co.ke",
   /** Wilphil's main website. */
   website: "https://importsbywilphil.co.ke",
   websiteDisplay: "importsbywilphil.co.ke",
