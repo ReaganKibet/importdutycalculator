@@ -1,0 +1,47 @@
+# Search engines and AI assistants are welcome to read the public pages:
+# the home page, the calculator and the sign-up page.
+# Private pages (accounts, admin, password resets) and the API (calculations,
+# M-Pesa payments) stay out of every index.
+
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /account
+Disallow: /admin
+Disallow: /forgot-password
+Disallow: /reset-password
+
+# Named here so it is clear they are allowed. Each one follows the same rules as above.
+# Search: Google, Bing, Apple, DuckDuckGo, Yandex
+# AI: OpenAI (ChatGPT), Anthropic (Claude), Perplexity, Google Gemini, Apple Intelligence,
+#     Meta AI, Amazon, Mistral, Common Crawl
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+User-agent: YandexBot
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: Amazonbot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /account
+Disallow: /admin
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: {{SITE_URL}}/sitemap.xml
