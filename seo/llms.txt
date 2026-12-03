@@ -2,7 +2,7 @@
 
 > Kenya import duty calculator by Imports by Wilphil. It works out what KRA (Kenya Revenue Authority) charges to import a vehicle into Kenya, line by line, from KRA's official Current Retail Selling Price (CRSP) list (July 2025) with KRA's 2026 review values.
 
-Official address: https://importdutycalculator.importsbywilphil.co.ke
+Official address: {{SITE_URL}}
 
 ## What it calculates
 
@@ -17,24 +17,33 @@ Every figure shows its rate and how it was worked out. Results are estimates; KR
 
 ## Pages
 
-- [Home](https://importdutycalculator.importsbywilphil.co.ke/): what the calculator does, a sample estimate, plans
-- [Calculator](https://importdutycalculator.importsbywilphil.co.ke/calculator): pick make, model, engine, fuel, variant, year of manufacture and import date
-- [Create a free account](https://importdutycalculator.importsbywilphil.co.ke/signup): saves every estimate to a personal dashboard
+- [Home]({{SITE_URL}}/): what the calculator does, a sample estimate, plans
+- [Calculator]({{SITE_URL}}/calculator): pick make, model, engine, fuel, variant, year of manufacture and import date
+- [Create a free account]({{SITE_URL}}/signup): saves every estimate to a personal dashboard
 
 ## Prices
 
 - First check: free, no account needed
 - Free account: 2 checks a day, estimates saved
-- Day Pass: KES 200 for 24 hours of unlimited checks
-- Monthly: KES 350 for 30 days
-- Yearly: KES 2,000
-- Lifetime: KES 4,999 once
+{{PLANS}}
 - Passes are paid by M-Pesa prompt on the phone
+
+## How the taxes are worked out
+
+- Customs value = CRSP value, less depreciation for age, with KRA's duties and VAT taken back out
+- Import duty = customs value × the import duty rate below
+- Excise duty = (customs value + import duty) × the excise rate below
+- VAT = (customs value + import duty + excise) × {{VAT}}
+- RDL = customs value × {{RDL}}, IDF = customs value × {{IDF}} (direct imports only)
+
+Rates by vehicle type:
+
+{{RATES}}
 
 ## About Imports by Wilphil
 
 Imports by Wilphil (Wilphil Enterprises) imports vehicles into Kenya from Japan, the United Kingdom, South Africa, Dubai, Singapore and Thailand, handling sourcing, shipping, clearing at Mombasa and KRA registration.
 
-- Main website: https://importsbywilphil.co.ke
-- WhatsApp: +254 724 577 131
-- Email: info@importsbywilphil.co.ke
+- Main website: {{WEBSITE}}
+- WhatsApp: {{WHATSAPP}}
+- Email: {{EMAIL}}
