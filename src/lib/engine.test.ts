@@ -27,16 +27,18 @@ describe("KRA TEMPLATE 2025, direct import grand totals", () => {
 
 describe("Toyota Harrier Progress 2019, imported 2026", () => {
   const h = ok(calculate({ crsp: 7106566.626390936, cat: "over1500", type: "car" }, { yom: 2019, importYear: 2026, importType: "direct" }));
-  it("depreciation", () => expect(h.depreciation).toBe(0.6));
-  it("total", () => expect(Math.round(h.total)).toBe(1164642));
+  // 2019 counts as year 1, so in 2026 the car is in its 8th year: ">7 <=8 years", 65% (Reagan, 2026-12-02).
+  it("depreciation", () => expect(h.depreciation).toBe(0.65));
+  it("total", () => expect(Math.round(h.total)).toBe(1019062));
 });
 
 describe("depreciation bands", () => {
   const d = (y: number, t: "direct" | "local") => depreciation(ageMonths(2026 - y, null, 2026, null), t).rate;
-  it.each([[0, 0], [1, 0], [2, 0.2], [3, 0.3], [8, 0.65]])("direct %iy -> %f", (y, w) => expect(d(y, "direct")).toBe(w));
-  it.each([[0, 0.2], [1, 0.2], [5, 0.7], [15, 0.94], [20, 0.95]])("local %iy -> %f", (y, w) => expect(d(y, "local")).toBe(w));
+  it.each([[0, 0], [1, 0.2], [2, 0.3], [6, 0.6], [7, 0.65]])("direct %iy -> %f", (y, w) => expect(d(y, "direct")).toBe(w));
+  it.each([[0, 0.2], [1, 0.35], [5, 0.75], [14, 0.94], [20, 0.95]])("local %iy -> %f", (y, w) => expect(d(y, "local")).toBe(w));
   it("flags direct imports over 8 years", () =>
-    expect(ok(calculate({ crsp: 1e6, cat: "over1500", type: "car" }, { yom: 2017, importYear: 2026, importType: "direct" })).warnings).toHaveLength(1));
+    expect(ok(calculate({ crsp: 1e6, cat: "over1500", type: "car" }, { yom: 2018, importYear: 2026, importType: "direct" })).warnings).toHaveLength(1));
+  it("exact months still count exactly", () => expect(depreciation(ageMonths(2019, 6, 2026, 3), "direct").rate).toBe(0.6));
 });
 
 describe("KRA 2026 review", () => {

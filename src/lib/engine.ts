@@ -90,9 +90,11 @@ export interface Result {
 }
 
 export function ageMonths(yom: number, mom: number | null | undefined, importYear: number, importMonth: number | null | undefined): number {
-  // Unknown months: treat as whole years (same month both ends).
+  // KRA counts the year of manufacture as year 1: a 2019 car imported in 2026 is in its 8th year (">7 <=8", 65%),
+  // and 2019 is the oldest year allowed in under the 8-year rule. With months unknown, that's January of the
+  // manufacture year to December of the import year. With months given, the exact months count.
   const m1 = mom || 1;
-  const m2 = importMonth || (mom || 1);
+  const m2 = importMonth || 12;
   return (importYear * 12 + m2) - (yom * 12 + m1);
 }
 

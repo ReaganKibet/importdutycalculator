@@ -4,6 +4,7 @@ import type { ImportType, Result, VehicleType } from "../lib/engine";
 import { calculateOnServer, type CalcInput, type PricedVehicle } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { LimitModal } from "../components/LimitModal";
+import { PASS_ON_EVENT } from "../components/PayModal";
 import { UsageBadge } from "../components/UsageBadge";
 import { useData, uniq, type Row } from "../lib/data";
 import { MONTHS, kes, titleCase } from "../lib/format";
@@ -107,6 +108,15 @@ export function CalculatorPage() {
     else if (res.error === "SIGN_IN") setError(res.message);
     else setError(res.message);
   };
+
+  // Paid for a pass from the limit pop-up: close it and finish the check they were trying.
+  const runRef = useRef(run);
+  runRef.current = run;
+  useEffect(() => {
+    const onPass = () => { setLimit(null); void runRef.current(); };
+    window.addEventListener(PASS_ON_EVENT, onPass);
+    return () => window.removeEventListener(PASS_ON_EVENT, onPass);
+  }, []);
 
   // Without accounts there is no limit, so figures follow the form as it changes.
   useEffect(() => {

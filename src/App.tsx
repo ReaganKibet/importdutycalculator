@@ -13,8 +13,16 @@ function ScrollManager() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     if (hash) {
+      // The section may not be on the page yet (the dashboard loads first), so keep looking for 3 seconds
       const id = hash.slice(1);
-      const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+      let tries = 0;
+      let t: ReturnType<typeof setTimeout>;
+      const find = () => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        else if (++tries < 60) t = setTimeout(find, 50);
+      };
+      t = setTimeout(find, 30);
       return () => clearTimeout(t);
     }
     window.scrollTo(0, 0);

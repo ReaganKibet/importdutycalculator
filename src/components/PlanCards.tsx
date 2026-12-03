@@ -1,45 +1,47 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { mpesaAvailable } from "../lib/pay";
-import { ALL_PLANS, LIFETIME, PLANS, whatsappLink, type Plan } from "../lib/site";
+import { LIFETIME, PLANS, whatsappLink, type Plan } from "../lib/site";
 import { PayModal } from "./PayModal";
 
 const ask = (p: Plan, email: string) =>
-  whatsappLink(`Hi Wilphil, I'd like the ${p.name} pass (KES ${p.price.toLocaleString("en-KE")}) for the duty calculator.${email ? ` My account email is ${email}.` : ""}`);
+  whatsappLink(`Hi Wilphil, I'd like the ${/pass$/i.test(p.name) ? p.name : `${p.name} pass`} (KES ${p.price.toLocaleString("en-KE")}) for the duty calculator.${email ? ` My account email is ${email}.` : ""}`);
 
-void mpesaAvailable(); // ask once as the app loads, so "Get" is ready before anyone taps it
+const ALL_PLANS = [...PLANS, LIFETIME];
+export const planById = (id: string | null | undefined) => ALL_PLANS.find((p) => p.id === (id ?? "").toUpperCase()) ?? null;
 
-/** How "Get" works: the M-Pesa pay window right away when M-Pesa is on (after a quick sign-up if needed,
- *  which comes straight back to the window via ?buy=PLAN), otherwise WhatsApp. */
+/** Where to send someone who isn't signed in yet: back to the dashboard with the M-Pesa box open for this pass. */
+export const buyAfterSignup = (p: Plan) => `/signup?next=${encodeURIComponent(`/dashboard?buy=${p.id.toLowerCase()}#plans`)}`;
+
+/**
+ * How "Get" works everywhere: signed in → the M-Pesa box opens and asks for the phone number;
+ * not signed in → sign up first, then the box opens on the dashboard for the pass you picked.
+ * Only a site running without accounts (nowhere to attach a pass) sends people to WhatsApp.
+ */
 export function useBuy() {
-  const { session, enabled, ready } = useAuth();
+  const { session, enabled } = useAuth();
+  const navigate = useNavigate();
   const [mpesa, setMpesa] = useState(false);
   const [paying, setPaying] = useState<Plan | null>(null);
-  const [params, setParams] = useSearchParams();
   useEffect(() => { void mpesaAvailable().then(setMpesa); }, []);
-  const want = params.get("buy");
-  useEffect(() => {
-    if (!want || !mpesa || !ready || !session) return;
-    const p = ALL_PLANS.find((x) => x.id === want);
-    if (p) setPaying(p);
-    const next = new URLSearchParams(params); next.delete("buy"); setParams(next, { replace: true });
-  }, [want, mpesa, ready, session, params, setParams]);
   const email = session?.user.email ?? "";
-  const button = (p: Plan, className: string, label: string) => {
-    if (mpesa && enabled && session) return <button type="button" className={className} onClick={() => setPaying(p)}>{label}</button>;
-    if (mpesa && enabled) return <Link className={className} to={`/signup?next=${encodeURIComponent(`${location.pathname}?buy=${p.id}`)}`}>{label}</Link>;
-    return <a className={className} target="_blank" rel="noopener" href={ask(p, email)}>{label}</a>;
-  };
-  return { mpesa, button, modal: <PayModal plan={paying} onClose={() => setPaying(null)} /> };
-}
 
-export const SEAMLESS = "Pay in seconds with M-Pesa: tap Get, enter your number, and the M-Pesa prompt pops up on your phone. Enter your PIN and your pass is on, right here. No paybill numbers to type.";
+  const buy = (p: Plan) => {
+    if (enabled && session) { setPaying(p); return; }
+    if (enabled) { navigate(buyAfterSignup(p)); return; }
+    window.open(ask(p, email), "_blank", "noopener");
+  };
+
+  const button = (p: Plan, className: string, label: string) => (
+    <button type="button" className={className} onClick={() => buy(p)}>{label}</button>
+  );
+  return { mpesa, buy, button, modal: <PayModal plan={paying} onClose={() => setPaying(null)} /> };
+}
 
 /** Paid passes. */
 export function PlanCards({ compact = false }: { compact?: boolean }) {
-  const buy = useBuy();
-  const { button, modal } = buy;
+  const { button, modal } = useBuy();
   return (
     <>
       <div className={`plan-cards${compact ? " compact" : ""}`}>
@@ -55,24 +57,22 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
           </div>
         ))}
       </div>
-      <LifetimeLine buy={buy} />
+      <LifetimeLine />
       {modal}
     </>
   );
 }
 
 /** The one-off lifetime offer under the pass cards. */
-export function LifetimeLine({ buy }: { buy?: ReturnType<typeof useBuy> }) {
-  const own = useBuy();
-  const { button, mpesa } = buy ?? own;
-  const modal = buy ? null : own.modal;
+export function LifetimeLine() {
+  const { button, modal, mpesa } = useBuy();
   return (
     <>
       <p className="lifetime-line">
         <b>Want it for life?</b> Pay KES {LIFETIME.price.toLocaleString("en-KE")} once and never pay again.{" "}
         {button(LIFETIME, "linkish", "Get Lifetime access →")}
       </p>
-      {mpesa && <p className="pay-note">{SEAMLESS}</p>}
+      {mpesa && <p className="pay-note">Pay with M-Pesa: we send the prompt to your phone, you enter your PIN, and your pass switches on instantly.</p>}
       {modal}
     </>
   );

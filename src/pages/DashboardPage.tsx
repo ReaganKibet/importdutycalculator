@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { firstName, useAuth } from "../lib/auth";
 import { kes, titleCase } from "../lib/format";
 import { FREE_DAILY_LIMIT, nextReset } from "../lib/quota";
 import { PLANS, whatsappLink } from "../lib/site";
 import { UsageBadge, fmtDate, planName } from "../components/UsageBadge";
-import { PlanCards } from "../components/PlanCards";
+import { PlanCards, planById, useBuy } from "../components/PlanCards";
 import { ServiceCards } from "../components/ServiceCards";
 import type { CalcInput } from "../lib/api";
 import "../styles/auth.css";
@@ -59,6 +59,15 @@ export function DashboardPage() {
   const [saved, setSaved] = useState<Saved[] | null>(null);
   const [q, setQ] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  // Just paid for a pass (?pass=on): say so at the top, then tidy the address
+  const [params, setParams] = useSearchParams();
+  const [justPaid] = useState(params.get("pass") === "on");
+  useEffect(() => {
+    if (params.get("pass") !== "on") return;
+    const next = new URLSearchParams(params); next.delete("pass");
+    setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!session) return;
     fetch("/api/admin?days=1", { headers: { authorization: `Bearer ${session.access_token}` } }).then((r) => setIsAdmin(r.ok)).catch(() => undefined);
@@ -102,6 +111,16 @@ export function DashboardPage() {
           <Link className="btn big" to="/calculator">New calculation <span className="arrow">→</span></Link>
         </div>
       </div>
+
+      {justPaid && (
+        <div className="inner">
+          <div className="paid-banner" role="status">
+            <p><b>Payment received. Your {usage?.plan ? planName(usage.plan) : "pass"} is on.</b>{" "}
+              {usage?.remaining === null ? (usage.planExpiresAt ? `Unlimited calculations until ${fmtDate(usage.planExpiresAt)}.` : "Unlimited calculations, no end date.") : "Unlimited calculations from now."}</p>
+            <Link className="btn" to="/calculator">Start calculating <span className="arrow">→</span></Link>
+          </div>
+        </div>
+      )}
 
       <div className="inner tiles">
         <div className="tile">
@@ -194,6 +213,7 @@ export function DashboardPage() {
         <h2>{unlimited ? "Your pass and others" : `Need more than ${FREE_DAILY_LIMIT} a day?`}</h2>
         <p className="lede">Unlimited calculations for as long as your pass runs. Paid by M-Pesa.</p>
         <PlanCards />
+        <BuyFromLink />
       </section>
     </main>
   );
@@ -206,4 +226,20 @@ function Empty() {
       <Link className="btn" to="/calculator">Check your first car <span className="arrow">→</span></Link>
     </div>
   );
+}
+
+/** Coming back from sign-up (or a link) with ?buy=month: open the M-Pesa box for that pass straight away. */
+function BuyFromLink() {
+  const [params, setParams] = useSearchParams();
+  const { session } = useAuth();
+  const { buy, modal } = useBuy();
+  const plan = planById(params.get("buy"));
+  useEffect(() => {
+    if (!plan || !session) return;
+    buy(plan);
+    const next = new URLSearchParams(params); next.delete("buy");
+    setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan?.id, session]);
+  return modal;
 }

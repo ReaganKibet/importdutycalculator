@@ -219,7 +219,7 @@ function DashboardPreview() {
   const { enabled } = useAuth();
   if (!enabled) return null;
   const cars: [string, string, number][] = [
-    ["Toyota Harrier Progress", "2019 · 1996cc · Petrol", 1164642],
+    ["Toyota Harrier Progress", "2019 · 1996cc · Petrol", 1019062],
     ["Mazda CX-5", "2020 · 2188cc · Diesel", 1489210],
     ["Subaru Forester", "2019 · 1995cc · Petrol", 983400],
   ];
@@ -286,7 +286,7 @@ function Taxes() {
 
 function Plans() {
   const { enabled, session } = useAuth();
-  const buy = useBuy();
+  const { button, modal, mpesa } = useBuy();
   return (
     <section id="plans" aria-labelledby="plansTitle">
       <div className="inner">
@@ -314,13 +314,13 @@ function Plans() {
               <div className="price"><small>KES</small>{p.price.toLocaleString("en-KE")}<span className="per">/ {p.period}</span></div>
               {p.save && <p className="save">{p.save}</p>}
               <p className="pitch">{p.pitch}</p>
-              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>{buy.mpesa ? "M-Pesa prompt on your phone, on instantly" : "Pay by M-Pesa, on in minutes"}</li></ul>
-              {buy.button(p, `btn${p.popular ? "" : " ghost"}`, `Get ${p.name}`)}
+              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>{mpesa ? "M-Pesa prompt on your phone, on instantly" : "Pay by M-Pesa, on in minutes"}</li></ul>
+              {button(p, `btn${p.popular ? "" : " ghost"}`, `Get ${p.name}`)}
             </div>
           ))}
         </div>
-        <LifetimeLine buy={buy} />
-        {buy.modal}
+        <LifetimeLine />
+        {modal}
         <p className="plans-note">Coming soon: a full landed-cost report ({SITE.reportPrice}) with freight, port, clearing, KEBS and registration. <a href={whatsappLink("Hi Wilphil, please let me know when the landed-cost report is available.")} target="_blank" rel="noopener">Tell me when it's ready</a></p>
       </div>
     </section>

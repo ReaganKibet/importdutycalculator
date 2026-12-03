@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { normalisePhone } from "../lib/phone";
-import { paymentState, startPayment } from "../lib/pay";
+import { mpesaAvailable, paymentState, startPayment } from "../lib/pay";
+import { whatsappLink } from "../lib/site";
 import type { Plan } from "../lib/site";
 import { fmtDate } from "./UsageBadge";
 
-type Step = { s: "form"; error?: string } | { s: "sending" } | { s: "waiting"; id: string; note: string } | { s: "paid"; expiresAt: string | null } | { s: "failed"; message: string };
+type Step = { s: "checking" } | { s: "off" } | { s: "form"; error?: string } | { s: "sending" } | { s: "waiting"; id: string; note: string } | { s: "paid"; expiresAt: string | null } | { s: "failed"; message: string };
+
+/** Sent when a pass switches on, so the calculator can close its pop-up and finish the check that was blocked. */
+export const PASS_ON_EVENT = "wilphil:pass-on";
 
 /** Pay for a pass: enter the M-Pesa number, get the prompt on the phone, enter the PIN, and the pass switches on. */
 export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }) {
@@ -14,10 +19,36 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
   const [phone, setPhone] = useState("");
   const [step, setStep] = useState<Step>({ s: "form" });
   const token = session?.access_token ?? "";
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const onCalculator = pathname.startsWith("/calculator");
+  const [countdown, setCountdown] = useState(4);
+
+  // Paid: take them straight to where they calculate. On the calculator they stay with their car filled in
+  // and the check they were trying runs; anywhere else they land on their dashboard.
+  const goOn = () => {
+    window.dispatchEvent(new CustomEvent(PASS_ON_EVENT));
+    onClose();
+    if (!onCalculator) navigate("/dashboard?pass=on");
+  };
+  const goOnRef = useRef(goOn);
+  goOnRef.current = goOn;
+  useEffect(() => {
+    if (step.s !== "paid") return;
+    setCountdown(4);
+    const t = setInterval(() => setCountdown((c) => {
+      if (c <= 1) { clearInterval(t); goOnRef.current(); return 0; }
+      return c - 1;
+    }), 1000);
+    return () => clearInterval(t);
+  }, [step.s]);
 
   useEffect(() => {
     const d = ref.current; if (!d) return;
-    if (plan && !d.open) { setStep({ s: "form" }); setPhone((p) => p || profile?.phone || ""); d.showModal(); }
+    if (plan && !d.open) {
+      setStep({ s: "checking" }); setPhone((p) => p || profile?.phone || ""); d.showModal();
+      void mpesaAvailable().then((on) => setStep((cur) => (cur.s === "checking" ? (on ? { s: "form" } : { s: "off" }) : cur)));
+    }
     else if (!plan && d.open) d.close();
   }, [plan, profile?.phone]);
 
@@ -48,17 +79,32 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
   };
 
   const price = plan ? `KES ${plan.price.toLocaleString("en-KE")}` : "";
+  // "Day Pass" already says pass: no "Day Pass pass"
+  const passName = plan ? (/pass$/i.test(plan.name) ? plan.name : `${plan.name} pass`) : "";
   return (
     <dialog ref={ref} className="limit-modal pay-modal" onClose={onClose} aria-labelledby="payTitle">
       <div className="limit-body">
         <button className="close" type="button" onClick={onClose} aria-label="Close">×</button>
         {plan && <>
           <span className="eyebrow">Pay with M-Pesa</span>
-          <h2 id="payTitle">{/pass$/i.test(plan.name) ? plan.name : `${plan.name} pass`}, {price}</h2>
+          <h2 id="payTitle">{passName}, {price}</h2>
+
+          {step.s === "checking" && (
+            <div className="pay-wait" aria-live="polite"><span className="spinner" aria-hidden="true" /><p className="lede">Getting M-Pesa ready…</p></div>
+          )}
+
+          {step.s === "off" && (
+            <div className="pay-failed" aria-live="polite">
+              <p className="pay-error" role="alert">Paying by M-Pesa prompt isn't available right now.</p>
+              <p className="lede">Send us a WhatsApp for the {passName} and we'll switch it on for your account as soon as you've paid.</p>
+              <a className="btn" target="_blank" rel="noopener"
+                href={whatsappLink(`Hi Wilphil, I'd like the ${passName} (${price}) for the duty calculator.${session?.user.email ? ` My account email is ${session.user.email}.` : ""}`)}>Message us on WhatsApp</a>
+            </div>
+          )}
 
           {(step.s === "form" || step.s === "sending") && (
             <form onSubmit={send} className="pay-form">
-              <p className="lede">Enter your M-Pesa number and we'll pop the payment prompt straight onto your phone. Type your PIN there and your pass switches on here instantly. No paybill or account numbers to type.</p>
+              <p className="lede">We'll send a payment prompt to your phone. Enter your M-Pesa PIN there and your pass switches on right away.</p>
               <label>M-Pesa number
                 <input type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={step.s === "sending"} autoFocus />
               </label>
@@ -78,8 +124,9 @@ export function PayModal({ plan, onClose }: { plan: Plan | null; onClose: () => 
 
           {step.s === "paid" && (
             <div className="pay-done" aria-live="polite">
-              <p className="lede"><b>Payment received. Your {plan.name} pass is on.</b> {step.expiresAt ? `Unlimited calculations until ${fmtDate(step.expiresAt)}.` : "Unlimited calculations, for life."}</p>
-              <button className="btn" type="button" onClick={onClose}>Start calculating</button>
+              <p className="lede"><b>Payment received. Your {passName} is on.</b> {step.expiresAt ? `Unlimited calculations until ${fmtDate(step.expiresAt)}.` : "Unlimited calculations, for life."}</p>
+              <p className="hint">{onCalculator ? "Taking you back to your calculation" : "Taking you to your dashboard"} in {countdown}…</p>
+              <button className="btn" type="button" onClick={goOn}>{onCalculator ? "Continue calculating" : "Go to my dashboard"}</button>
             </div>
           )}
 

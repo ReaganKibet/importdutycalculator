@@ -7,7 +7,11 @@ const auth = (token: string) => ({ authorization: `Bearer ${token}` });
 let mpesaOn: Promise<boolean> | null = null;
 /** Whether the M-Pesa prompt is switched on. Asked once per page load. */
 export function mpesaAvailable(): Promise<boolean> {
-  mpesaOn ??= fetch("/api/pay").then((r) => (r.ok ? r.json() : { mpesa: false })).then((b) => !!b.mpesa).catch(() => false);
+  // A network blip shouldn't switch M-Pesa off for the rest of the visit: only a real answer is remembered.
+  mpesaOn ??= fetch("/api/pay")
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => !!b.mpesa)
+    .catch(() => { mpesaOn = null; return false; });
   return mpesaOn;
 }
 
