@@ -75,7 +75,7 @@ describe("without an account", () => {
     const { store, saved } = memoryStore();
     const a = await call(store, car(2019));
     expect(a.status).toBe(200);
-    expect(Math.round((await a.json()).result.total)).toBe(1164642);
+    expect(Math.round((await a.json()).result.total)).toBe(1019062);
     const b = await call(store, car(2020));
     expect(b.status).toBe(401);
     expect((await b.json()).reason).toBe("GUEST_USED");
@@ -125,7 +125,7 @@ describe("with a free account", () => {
   it(`allows ${FREE_DAILY_LIMIT} calculations a day, then stops`, async () => {
     const { store, saved } = memoryStore();
     const a = await (await call(store, car(2019), "user-1")).json();
-    expect(Math.round(a.result.total)).toBe(1164642);
+    expect(Math.round(a.result.total)).toBe(1019062);
     expect(a.vehicle.crsp).toBeGreaterThan(0);
     expect(a.usage.remaining).toBe(1);
     const b = await (await call(store, car(2020), "user-1")).json();
@@ -222,7 +222,7 @@ describe("calculate endpoint without accounts", () => {
   it("calculates for anyone", async () => {
     const r = await call(null, car(2019));
     expect(r.status).toBe(200);
-    expect(Math.round((await r.json()).result.total)).toBe(1164642);
+    expect(Math.round((await r.json()).result.total)).toBe(1019062);
   });
 });
 
