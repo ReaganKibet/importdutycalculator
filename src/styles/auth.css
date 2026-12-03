@@ -8,7 +8,7 @@
 .auth-aside ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; color: var(--soft); }
 .auth-aside li::before { content: "◆"; color: var(--gold); font-size: 8px; margin-right: 12px; vertical-align: 2px; }
 .auth-aside b { color: var(--fg); font-weight: 600; }
-.auth-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 32px 28px; display: grid; gap: 16px; }
+.auth-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 32px 28px; display: grid; gap: 16px; }
 .auth-card h1 { font-size: clamp(30px, 4vw, 40px); }
 .auth-card .lede { font-size: 15.5px; }
 .auth-form { display: grid; gap: 14px; }
@@ -33,7 +33,7 @@
 
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: 1fr 1fr; } }
-.tile { display: grid; gap: 4px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+.tile { display: grid; gap: 4px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); min-width: 0; }
 .tile .k { font: 500 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .tile b { font: 500 30px/1.1 var(--serif); color: var(--fg); overflow-wrap: anywhere; }
 .tile b.mono { font: 500 22px/1.4 var(--mono); color: var(--gold); }
@@ -43,7 +43,7 @@
 .acc-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 960px) { .acc-grid { grid-template-columns: 1fr; } }
 .acc-main, .acc-side { display: grid; gap: 20px; min-width: 0; }
-.acc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.acc-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; display: grid; gap: 14px; justify-items: start; min-width: 0; }
 .acc-card > * { max-width: 100%; }
 .acc-card h2 { font-size: 26px; }
 .acc-card .muted, .muted { margin: 0; color: var(--muted); font-size: 14px; }
@@ -51,18 +51,18 @@
 .acc-card.upsell { background: var(--gold-wash); border-color: var(--gold-deep); }
 
 .garage { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; width: 100%; }
-.car-card { display: grid; gap: 4px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--band); min-width: 0; }
+.car-card { display: grid; gap: 4px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--band); min-width: 0; }
 .car-card .type { font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .car-card h3 { font: 600 16px/1.3 var(--sans); letter-spacing: 0; }
 .car-card .det { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .car-card .tot { font: 500 20px/1.3 var(--mono); color: var(--gold); margin-top: 6px; }
 .car-card .when { font: 11.5px var(--mono); color: var(--muted); }
 .car-card .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.car-card .acts .btn { padding: 9px 11px; font-size: 13px; flex: 1 1 auto; }
+.car-card .acts .btn { min-height: 0; padding: 9px 11px; font-size: 13px; flex: 1 1 auto; }
 
 .hist-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .hist-tools input { font: 14px var(--sans); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--fg); min-width: 0; width: 240px; max-width: 100%; }
-.hist-tools .btn { padding: 10px 14px; font-size: 13.5px; }
+.hist-tools .btn { min-height: 0; padding: 10px 14px; font-size: 13.5px; }
 .hist-scroll { width: 100%; overflow-x: auto; }
 .hist { width: 100%; border-collapse: collapse; font-size: 14px; }
 .hist th { text-align: left; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
@@ -84,5 +84,5 @@
 
 /* Shown on the dashboard right after a pass is paid for */
 .paid-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  margin: 0 0 18px; padding: 16px 20px; border: 1px solid var(--ok); border-radius: 10px; background: #eef6f0; }
+  margin: 0 0 18px; padding: 16px 20px; border: 1px solid var(--ok); border-radius: var(--r-lg); background: #eef6f0; }
 .paid-banner p { margin: 0; color: var(--ok); }

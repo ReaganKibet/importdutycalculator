@@ -161,9 +161,9 @@ function Flow() {
     ["From KES " + Math.min(...PLANS.map((p) => p.price)), "Go unlimited when you need it", `Comparing a whole auction list? A pass removes the daily limit. ${PLANS.map((p) => `${p.name} KES ${p.price.toLocaleString("en-KE")}`).join(", ")}.`,
       <a key="c" className="btn ghost" href="#plans">See the {popular.name} pass</a>],
   ] : [
-    ["Step 1", "Find the car on KRA's list", "Choose make, model, engine, fuel and variant. Match the model code on the auction sheet or export certificate, such as DBA-ASU60W.", null],
-    ["Step 2", "Add its age", "Year of manufacture and the month you expect it to land in Mombasa. Age sets the depreciation band.", null],
-    ["Step 3", "See every tax", "Customs value, import duty, excise, VAT, RDL and IDF, each with its rate. Share the link or send it to us for a full quote.", null],
+    ["The car", "Find the car on KRA's list", "Choose make, model, engine, fuel and variant. Match the model code on the auction sheet or export certificate, such as DBA-ASU60W.", null],
+    ["Its age", "Add its age", "Year of manufacture and the month you expect it to land in Mombasa. Age sets the depreciation band.", null],
+    ["The taxes", "See every tax", "Customs value, import duty, excise, VAT, RDL and IDF, each with its rate. Share the link or send it to us for a full quote.", null],
   ];
   return (
     <section id="how" aria-labelledby="howTitle">
