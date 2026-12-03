@@ -88,6 +88,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .nav .btn { padding: 11px 16px; font-size: 14px; color: var(--gold-ink); white-space: nowrap; }
 @media (max-width: 860px) { .nav a:not(.btn) { display: none; } }
 @media (max-width: 420px) { .brand .sub { display: none; } .nav .btn { padding: 10px 12px; } }
+/* Phones: a stacked wordmark, links that never break, a tighter header */
+@media (max-width: 560px) {
+  .site-head .inner { gap: 12px; min-height: 60px; }
+  .brand { gap: 8px; min-width: 0; }
+  .brand .mk { font-size: 27px; flex: none; }
+  .brand .name { font-size: 18px; line-height: 1.05; max-width: 6.5em; }
+  .nav { gap: 14px; }
+  .nav a { white-space: nowrap; }
+  .nav .btn { padding: 9px 12px; font-size: 13.5px; }
+}
 
 /* Footer */
 .site-foot { border-top: 1px solid var(--line); background: var(--band); padding-block: 48px 40px; color: var(--muted); font-size: 14px; }

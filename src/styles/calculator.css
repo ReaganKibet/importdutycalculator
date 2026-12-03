@@ -91,3 +91,8 @@ select:disabled { opacity: .5; }
 .page-calc .next-steps { display: grid; gap: 12px; padding-bottom: 48px; }
 .page-calc .next-steps h2 { font-size: clamp(26px, 3.4vw, 34px); }
 @media (min-width: 900px) { .page-calc .next-steps .services.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Phones: the rate names wrap instead of being cut off */
+@media (max-width: 560px) {
+  .page-calc .rates td:first-child, .page-calc .rates th:first-child { white-space: normal; min-width: 11rem; }
+  .page-calc .page-head { padding-block: 28px 18px; }
+}

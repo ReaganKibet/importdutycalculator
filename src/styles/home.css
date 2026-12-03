@@ -186,4 +186,15 @@ section.band { background: var(--band); border-block: 1px solid var(--line); }
 .final-cta { text-align: center; background: linear-gradient(180deg, var(--bg), var(--gold-wash)); }
 .final-cta .inner { display: grid; gap: 18px; justify-items: center; }
 .final-cta .lede { margin-inline: auto; }
+/* Phones: one field per row in the quick check, and less empty space between sections */
+@media (max-width: 560px) {
+  .quick .fields { grid-template-columns: 1fr; }
+  .quick { padding: 16px; }
+  .quick .go .btn { width: 100%; justify-content: center; }
+  section { padding-block: 52px; }
+  .hero { padding-block: 28px 44px; }
+  .hero .inner { gap: 32px; }
+  .sec-head { margin-bottom: 28px; }
+  .sec-head p { font-size: 16px; }
+}
 }

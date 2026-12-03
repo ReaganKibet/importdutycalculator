@@ -214,7 +214,7 @@ export function CalculatorPage() {
                   {years.map((y) => <option key={y}>{y}</option>)}
                 </select>
                 <select id="mom" aria-label="Month of manufacture" value={mom} onChange={(e) => setMom(e.target.value)}>
-                  <option value="">Month (optional)</option>
+                  <option value="">Month</option>
                   {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
               </div>
@@ -227,7 +227,7 @@ export function CalculatorPage() {
                   {[THIS_YEAR, THIS_YEAR + 1, THIS_YEAR + 2].map((y) => <option key={y}>{y}</option>)}
                 </select>
                 <select id="impMonth" aria-label="Expected import month" value={impMonth} onChange={(e) => setImpMonth(e.target.value)}>
-                  <option value="">Month (optional)</option>
+                  <option value="">Month</option>
                   {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
               </div>
