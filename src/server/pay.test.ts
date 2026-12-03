@@ -112,3 +112,16 @@ describe("M-Pesa STK push", () => {
     expect(darajaTimestamp(new Date("2026-12-31T21:30:05Z"))).toBe("20270101003005");
   });
 });
+
+describe("Safaricom's test line on the live site", () => {
+  const base = { MPESA_CONSUMER_KEY: "k", MPESA_CONSUMER_SECRET: "s", MPESA_SHORTCODE: "174379", MPESA_PASSKEY: "pk", MPESA_CALLBACK_SECRET: "c", URL: "https://a.b" };
+  it("is switched off in production so customers never pay the test paybill", () => {
+    expect(mpesaConfig({ ...base, CONTEXT: "production" })).toBeNull();
+    expect(mpesaConfig({ ...base, CONTEXT: "production", MPESA_ENV: "sandbox" })).toBeNull();
+  });
+  it("still works in deploy previews, on purpose in production, and for the real line", () => {
+    expect(mpesaConfig({ ...base, CONTEXT: "deploy-preview" })?.base).toContain("sandbox");
+    expect(mpesaConfig({ ...base, CONTEXT: "production", MPESA_ALLOW_SANDBOX: "1" })).not.toBeNull();
+    expect(mpesaConfig({ ...base, CONTEXT: "production", MPESA_ENV: "production" })?.base).toBe("https://api.safaricom.co.ke");
+  });
+});

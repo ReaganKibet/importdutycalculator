@@ -286,7 +286,7 @@ function Taxes() {
 
 function Plans() {
   const { enabled, session } = useAuth();
-  const { button, modal } = useBuy();
+  const { button, modal, mpesa } = useBuy();
   return (
     <section id="plans" aria-labelledby="plansTitle">
       <div className="inner">
@@ -314,7 +314,7 @@ function Plans() {
               <div className="price"><small>KES</small>{p.price.toLocaleString("en-KE")}<span className="per">/ {p.period}</span></div>
               {p.save && <p className="save">{p.save}</p>}
               <p className="pitch">{p.pitch}</p>
-              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>Pay by M-Pesa, on in minutes</li></ul>
+              <ul><li>Every car on KRA's list, no daily limit</li><li>Best for: {p.bestFor}</li><li>{mpesa ? "M-Pesa prompt on your phone, on instantly" : "Pay by M-Pesa, on in minutes"}</li></ul>
               {button(p, `btn${p.popular ? "" : " ghost"}`, `Get ${p.name}`)}
             </div>
           ))}
