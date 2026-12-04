@@ -4,6 +4,7 @@ import type { Usage } from "../lib/quota";
 import type { Store } from "./handler";
 import type { AdminStore } from "./admin";
 import type { PayStore, PayStatus } from "./pay";
+import type { TrackStore } from "./track";
 import { ALL_PLANS } from "../lib/site";
 
 interface UsageRow { used: number; unlimited: boolean; plan: string; plan_expires_at: string | null }
@@ -62,6 +63,11 @@ export function supabaseAdminStore(url: string | undefined, serviceKey: string |
       if (error) throw error;
       return data;
     },
+    async traffic(days) {
+      // null until 005_visits.sql has been run in Supabase
+      const { data, error } = await db.rpc("admin_traffic", { p_days: days });
+      return error ? null : data;
+    },
     async grantPass(email, plan, days, amount, receipt) {
       const { data, error } = await db.rpc("admin_grant_pass", { p_email: email, p_plan: plan, p_days: days, p_amount: amount, p_receipt: receipt });
       if (error) throw error;
@@ -103,6 +109,18 @@ export function supabasePayStore(url: string | undefined, serviceKey: string | u
     },
     async completePayment(r) {
       const { error } = await db.rpc("complete_payment", { p_checkout: r.checkoutRequestId, p_ok: r.ok, p_message: r.message, p_receipt: r.receipt, p_amount: r.amount });
+      if (error) throw error;
+    },
+  };
+}
+
+/** Storage for the site's own visit counter. Server only. */
+export function supabaseTrackStore(url: string | undefined, serviceKey: string | undefined): TrackStore | null {
+  if (!url || !serviceKey) return null;
+  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  return {
+    async save(e) {
+      const { error } = await db.from("site_events").insert(e);
       if (error) throw error;
     },
   };
